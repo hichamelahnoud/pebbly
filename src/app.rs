@@ -911,20 +911,19 @@ impl App {
         }
         let lyrics_mailbox: LyricsMailbox = Default::default();
         let privacy_mailbox: PrivacyMailbox = Default::default();
-        privacy::watch(privacy_mailbox.clone());
+        // Lite: no microphone/camera monitor.
         let headset_mailbox: HeadsetMailbox = Default::default();
-        bt_battery::watch(headset_mailbox.clone());
+        // Lite: no headset monitor.
         let wellbeing_box: WellbeingMailbox = Default::default();
-        crate::activities::wellbeing_worker::start(wellbeing_box.clone(), crate::platform::windows::post_wellbeing);
+        // Lite: no app usage tracking.
         let game_box: GamesMailbox = Default::default();
-        crate::activities::games_worker::start(game_box.clone(), crate::platform::windows::post_games);
+        // Lite: no game tracking.
         let transfer_box: TransferMailbox = Default::default();
-        crate::activities::transfer_worker::start(transfer_box.clone(), crate::platform::windows::post_transfer);
+        // Lite: no Explorer transfer monitor.
         let weather_mailbox: WeatherMailbox = Default::default();
         let capture_mailbox: CaptureMailbox = Default::default();
         // The pill's preview: 36×24 DIP at the pill's scale.
-        let shot_px = (ui.pill_scale.px(36.0) as u32, ui.pill_scale.px(24.0) as u32);
-        crate::platform::captures::start(crate::platform::captures::capture_dirs(), capture_mailbox.clone(), crate::platform::windows::post_capture, shot_px);
+        // Lite: no screenshot monitor.
         let shelf_mailbox: ShelfMailbox = Default::default();
         let shelf_worker = ShelfWorker::start(shelf_mailbox.clone(), crate::platform::windows::post_shelf);
         let tool_mailbox: ToolMailbox = Default::default();
@@ -932,7 +931,7 @@ impl App {
         let weather_worker = WeatherWorker::start(crate::activities::weather_worker::Place::of(&settings::current()), weather_mailbox.clone(), crate::platform::windows::post_weather);
         let update_mailbox = UpdateMailbox::default();
         let items_mailbox = ItemsMailbox::default();
-        taskbar::watch_items(items_mailbox.clone());
+        // The top island does not need a taskbar-items watcher.
         let updater = Updater::start(update_mailbox.clone(), crate::platform::windows::post_update);
         let media_mailbox: std::sync::Arc<std::sync::Mutex<Option<Vec<MediaSnapshot>>>> = Default::default();
         let mailbox = media_mailbox.clone();
@@ -1111,7 +1110,7 @@ impl App {
             shelf_made: Vec::new(),
             updater,
             update_mailbox,
-            update_ready: updater_state().filter(|s| newer(&s.latest, VERSION)),
+            update_ready: None,
             seeking: None,
             seek_hold: None,
             _ui_settings: ui_settings,
@@ -1136,7 +1135,7 @@ impl App {
         app.try_auto_brief("start");
         unsafe { SetTimer(Some(app.main.hwnd), TIMER_BAR_CHECK, BAR_CHECK_MS, None) };
         unsafe { SetTimer(Some(app.main.hwnd), TIMER_WALLPAPER, WALLPAPER_EVERY_MS, None) };
-        unsafe { SetTimer(Some(app.main.hwnd), TIMER_MUSIC, MUSIC_EVERY_MS, None) };
+        // Lite: no listening-history timer.
         app.check_wallpaper();
         if let Some(old) = follow_exe() {
             log(&format!("autostart: now starts this copy (was {old})"));
@@ -4166,6 +4165,9 @@ impl App {
                 }
                 self.refresh()
             }
+            crate::platform::tray::MENU_WEATHER => self.open_card(OpenCard::Activity(ActivityKind::Weather), false),
+            crate::platform::tray::MENU_TELEVISION => self.toggle_tv(),
+            crate::platform::tray::MENU_NOTIFICATIONS => { crate::platform::tray::open_windows_notifications(); Ok(()) },
             MENU_BRIEF => self.open_card(OpenCard::Brief, false),
             MENU_WELLBEING => self.open_card(OpenCard::Wellbeing, false),
             MENU_MUSIC => self.open_card(OpenCard::Music, false),
