@@ -30,7 +30,7 @@ internal sealed class TvWindow : Form
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
     [DllImport("user32.dll")] static extern bool ReleaseCapture();
     [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr wp, IntPtr lp);
-    [DllImport("user32.dll")] static extern int SetWindowCompositionAttribute(IntPtr hwnd, ref WindowCompositionAttributeData data);
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
     [StructLayout(LayoutKind.Sequential)]
     struct AccentPolicy { public int AccentState, AccentFlags, GradientColor, AnimationId; }
@@ -51,32 +51,35 @@ internal sealed class TvWindow : Form
     readonly int targetWidth, targetX, startX, startWidth;
     readonly float scale;
     int frame;
+    bool fullScreen;
+    Rectangle restoreBounds;
+    FormWindowState restoreState;
 
     public TvWindow(int pid, int center, int top, IntPtr input)
     {
         parentPid = pid; pill = input;
         scale = Math.Max(1f, GetDpiForWindow(input) / 96f);
         var screen = Screen.FromPoint(new Point(center, top)).WorkingArea;
-        int width = Math.Min((int)(720 * scale), screen.Width - 20);
-        targetHeight = Math.Min((int)(620 * scale), screen.Height - 40);
+        int width = Math.Min((int)(900 * scale), screen.Width - 20);
+        targetHeight = Math.Min((int)(600 * scale), screen.Height - 40);
         int y = Math.Max(screen.Top, Math.Min(top, screen.Bottom - targetHeight - 8));
         int x = Math.Max(screen.Left + 8, Math.Min(center - width / 2, screen.Right - width - 8));
 
         Text = "Pebbly Live"; FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
-        AutoScaleMode = AutoScaleMode.None; BackColor = Color.FromArgb(10, 11, 15);
+        AutoScaleMode = AutoScaleMode.None; BackColor = Color.FromArgb(16, 18, 22);
         Padding = System.Windows.Forms.Padding.Empty;
         targetWidth = width; targetX = x;
         startWidth = Math.Min(width, (int)(220 * scale));
         startX = Math.Max(screen.Left, Math.Min(center - startWidth / 2, screen.Right - startWidth));
         Bounds = new Rectangle(startX, y, startWidth, (int)(32 * scale));
 
-        web.Dock = DockStyle.Fill; web.DefaultBackgroundColor = Color.Transparent;
+        web.Dock = DockStyle.Fill; web.DefaultBackgroundColor = Color.FromArgb(16, 18, 22);
         status.Dock = DockStyle.Fill; status.ForeColor = Color.FromArgb(190, 194, 204);
         status.BackColor = Color.Transparent; status.TextAlign = ContentAlignment.MiddleCenter; status.Text = "Pebbly Live";
         Controls.Add(status); Controls.Add(web); status.BringToFront();
 
-        HandleCreated += (s,e) => EnableBlur();
+        HandleCreated += (s,e) => DisableNativeShadow();
         Resize += (s,e) => RoundCorners();
         Shown += async (s,e) => {
             animation.Start();
@@ -103,6 +106,9 @@ internal sealed class TvWindow : Form
                     if (command == "next") SendWheel(-120);
                     if (command == "previous") SendWheel(120);
                     if (command == "toggle-size") ToggleSize();
+                    if (command == "toggle-fullscreen") ToggleFullscreen();
+                    if (command == "exit-fullscreen" && fullScreen) ToggleFullscreen();
+                    if (command == "resize-bottom-right" && !fullScreen && WindowState == FormWindowState.Normal) { ReleaseCapture(); SendMessage(Handle, WM_NCLBUTTONDOWN, new IntPtr(HTBOTTOMRIGHT), IntPtr.Zero); }
                     if (command == "drag") { ReleaseCapture(); SendMessage(Handle, WM_NCLBUTTONDOWN, new IntPtr(HTCAPTION), IntPtr.Zero); }
                     if (command == "close") Close();
                 };
@@ -130,35 +136,49 @@ internal sealed class TvWindow : Form
             }
         };
         life.Tick += (s,e) => {
-            try { if (Process.GetProcessById(parentPid).HasExited || !IsWindowVisible(pill)) Close(); }
+            try { if (Process.GetProcessById(parentPid).HasExited || (!fullScreen && !IsWindowVisible(pill))) Close(); }
             catch { Close(); }
         };
         life.Start();
-        KeyPreview = true; KeyDown += (s,e) => { if (e.KeyCode == Keys.Escape) Close(); };
+        KeyPreview = true; KeyDown += (s,e) => { if (e.KeyCode == Keys.Escape) { if (fullScreen) { ToggleFullscreen(); e.Handled = true; e.SuppressKeyPress = true; } else Close(); } };
         RoundCorners();
     }
 
     void ToggleSize()
     {
+        if (fullScreen) { ToggleFullscreen(); return; }
         WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
         RoundCorners();
     }
 
-    void EnableBlur()
+    void ToggleFullscreen()
     {
-        var accent = new AccentPolicy {
-            AccentState = 4,
-            AccentFlags = 0,
-            GradientColor = unchecked((int)0x6618171D),
-            AnimationId = 0
-        };
-        int size = Marshal.SizeOf(accent);
-        IntPtr pointer = Marshal.AllocHGlobal(size);
-        try {
-            Marshal.StructureToPtr(accent, pointer, false);
-            var data = new WindowCompositionAttributeData { Attribute = 19, Data = pointer, SizeOfData = size };
-            SetWindowCompositionAttribute(Handle, ref data);
-        } catch { } finally { Marshal.FreeHGlobal(pointer); }
+        if (frame < 16) return;
+        if (!fullScreen)
+        {
+            restoreState = WindowState;
+            restoreBounds = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+            var monitor = Screen.FromControl(this).Bounds;
+            fullScreen = true;
+            WindowState = FormWindowState.Normal;
+            Bounds = monitor;
+            RoundCorners();
+        }
+        else
+        {
+            fullScreen = false;
+            WindowState = FormWindowState.Normal;
+            Bounds = restoreBounds;
+            WindowState = restoreState;
+            RoundCorners();
+        }
+        web.CoreWebView2?.PostWebMessageAsString(fullScreen ? "fullscreen-on" : "fullscreen-off");
+    }
+
+    void DisableNativeShadow()
+    {
+        // Disable DWM non-client decoration and shadow; the window Region defines its true corners.
+        try { int disabled = 1; DwmSetWindowAttribute(Handle, 2, ref disabled, sizeof(int)); } catch { }
     }
 
     void Wheel(object sender, MouseEventArgs e) { SendWheel(e.Delta); }
@@ -170,7 +190,7 @@ internal sealed class TvWindow : Form
     protected override void WndProc(ref Message m)
     {
         base.WndProc(ref m);
-        if (m.Msg != WM_NCHITTEST || WindowState != FormWindowState.Normal || frame < 16) return;
+        if (m.Msg != WM_NCHITTEST || fullScreen || WindowState != FormWindowState.Normal || frame < 16) return;
         Point p = PointToClient(Cursor.Position);
         int grip = Math.Max(6, (int)(7 * scale));
         bool left = p.X <= grip, right = p.X >= ClientSize.Width-grip;
@@ -187,8 +207,8 @@ internal sealed class TvWindow : Form
 
     void RoundCorners()
     {
-        if (WindowState == FormWindowState.Maximized) { var oldMax = Region; Region = null; oldMax?.Dispose(); return; }
-        int d = Math.Min((int)(48 * scale), Math.Min(Width, Height));
+        if (fullScreen || WindowState == FormWindowState.Maximized) { var oldMax = Region; Region = null; oldMax?.Dispose(); return; }
+        int d = Math.Min((int)(22 * scale), Math.Min(Width, Height));
         if (d <= 0) return;
         using (var path = new GraphicsPath()) {
             path.AddArc(0,0,d,d,180,90); path.AddArc(Width-d,0,d,d,270,90);
