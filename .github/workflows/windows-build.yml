@@ -1,7 +1,7 @@
-name: Build Pebbly Top Island
+name: Build Pebbly Lite
 on:
   push:
-    branches: [main]
+    branches: [pebbly-lite]
   workflow_dispatch:
 permissions:
   contents: read
@@ -55,12 +55,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item LICENSE portable/
           Copy-Item TOP-ISLAND.md portable/README.md
-          "@echo off`r`ncd /d `"%~dp0`"`r`nset PEBBLY_TOP_ISLAND=1`r`nstart `"`" pebbly.exe`r`n" | Set-Content portable/START-TOP.bat -Encoding ascii
-          "@echo off`r`ncd /d `"%~dp0`"`r`nset PEBBLY_TOP_ISLAND=0`r`nstart `"`" pebbly.exe`r`n" | Set-Content portable/START-TASKBAR.bat -Encoding ascii
+          "@echo off`r`ncd /d `"%~dp0`"`r`nset PEBBLY_TOP_ISLAND=1`r`nstart `"`" pebbly.exe`r`n" | Set-Content portable/START-LITE.bat -Encoding ascii
           Get-FileHash portable/*.exe -Algorithm SHA256 | Format-Table -AutoSize | Out-String -Width 250 | Set-Content portable/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Pebbly-Top-Island-Glass-Live-v8-Windows-x64
+          name: Pebbly-Lite-Windows-x64
           path: portable/
           if-no-files-found: error
           retention-days: 30
