@@ -52,6 +52,51 @@ body:has(.editor:not([hidden])) .screen{width:min(100%,calc((100vh - 278px)*16/9
 body:has(.editor:not([hidden])) .screen:fullscreen{width:100%;height:100%}
 .remove{left:0;top:0}
 @media(max-width:620px){body[data-mode="tnt"] .channels{justify-content:flex-start}.channels{gap:8px}.channel-wrap{flex-basis:52px;width:52px;height:52px}.logo{flex-basis:36px;width:36px;height:36px}}
+
+/* Receiver layout: opaque native cabinet, video at left, channel guide at right. */
+html,body{background:#101216}
+body{padding:10px;gap:8px;border-radius:0;background:#101216}
+body::before,body::after{display:none}
+.window-bar{flex-basis:26px;padding:0 4px}.brand{font-size:15px}
+.tabs{flex-basis:34px;gap:4px}.tab{height:32px;border-radius:8px}
+.receiver{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(152px,27%,245px);gap:10px}
+.main-view{min-width:0;min-height:0;display:flex;flex-direction:column;gap:7px;justify-content:center}
+.video-space{min-height:0;flex:1;display:grid;place-items:center;container-type:size}
+.screen,body:has(.editor:not([hidden])) .screen{width:min(100cqw,177.7778cqh);height:auto;aspect-ratio:16/9;border-radius:10px;background:#050607;flex:none;align-self:center;box-shadow:inset 0 0 0 1px #ffffff0c}
+.screen video{object-fit:contain}
+.screen-tools{left:auto;right:8px;top:8px;gap:5px;z-index:9;opacity:1}.icon-button{width:30px;height:30px;border-radius:6px;background:#11161bc9}.icon-button svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.6;fill:none}
+.guide{min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px;border-radius:8px;background:#191c21;overflow:hidden}
+.guide-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:650;padding:11px 10px 5px;color:#d7dbe2}
+.guide-head span{font-size:11px;font-weight:400;color:#9ba4b0}
+.channels,body[data-mode="tnt"] .channels{flex:1;min-height:0;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;overflow-y:auto;overflow-x:hidden;padding:3px 6px 8px;margin:0;border-radius:0;background:transparent;scrollbar-width:none}
+.channel-wrap{flex:0 0 43px;width:100%;height:43px;min-width:0}
+.channel{display:grid;grid-template-columns:22px 29px minmax(0,1fr);align-items:center;gap:6px;padding:4px 6px;border:1px solid transparent;border-radius:6px;box-shadow:none;background:transparent;text-align:left;backdrop-filter:none;overflow:hidden}
+.channel:hover{transform:none;background:#ffffff0b;border-color:transparent}
+.channel.selected{background:#303d4d;border-color:#53677d;box-shadow:none}
+.channel.selected::after{display:none}
+.channel-num{font-size:10px;font-variant-numeric:tabular-nums;color:#9ca8b8}
+.logo{width:29px;height:29px;max-width:100%;max-height:100%;object-fit:contain;border-radius:4px;background:transparent}
+.channel-copy{display:flex;flex-direction:column;gap:2px;min-width:0}.channel-copy .name{font-size:11px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.channel-copy .meta{font-size:9px;color:#aab3bf;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.removable .channel{padding-right:22px}.remove{top:11px;left:auto;right:3px}
+.receiver-info{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:10px 12px;border-radius:7px;background:linear-gradient(100deg,#20252a,#16191d);font-variant-numeric:tabular-nums}
+.info-main{min-width:0;display:flex;align-items:center;gap:8px}.info-number{font-family:Consolas,monospace;font-size:20px;font-weight:700;color:#e8ebef}.info-name{font-size:16px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.info-source{font-size:10px;padding:2px 5px;border:1px solid #ffffff25;border-radius:3px;color:#c1cbd5;white-space:nowrap}
+.info-time{font-size:13px;font-weight:650;align-self:center;text-align:right}.info-detail{font-size:11px;color:#aeb7c3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info-stats{display:flex;gap:10px;justify-content:flex-end;align-items:center;color:#d1d9e2;font-size:10px;white-space:nowrap}
+.info-state::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#8a929c;margin-right:5px;vertical-align:1px}
+[data-state="playing"] .info-state::before{background:#53d38a}
+[data-state="error"] .info-state::before{background:#e76d6d}
+.message{height:22px;flex-basis:22px;gap:5px}#status{font-size:11px}
+.top-osd{display:none;position:absolute;inset:0 0 auto;z-index:7;padding:16px 62px 12px 20px;background:linear-gradient(#090c11ed,#090c11bd);border-bottom:1px solid #ffffff22;pointer-events:none}
+.top-osd .info-main{margin-bottom:6px}.top-osd .info-detail{display:flex;gap:18px;align-items:center}.top-osd .info-number{font-size:25px}.top-osd .info-name{font-size:20px}
+body.is-fullscreen{padding:0;gap:0;background:#000}
+body.is-fullscreen .window-bar,body.is-fullscreen .tabs,body.is-fullscreen .guide,body.is-fullscreen .receiver-info,body.is-fullscreen .message,body.is-fullscreen .editor{display:none!important}
+body.is-fullscreen .receiver{display:block;min-height:0;width:100%;height:100%}
+body.is-fullscreen .main-view,body.is-fullscreen .video-space{width:100%;height:100%}
+body.is-fullscreen .screen,.screen:fullscreen{width:100%;height:100%;aspect-ratio:auto;border-radius:0}
+body.is-fullscreen .screen.osd-visible .top-osd,.screen:fullscreen.osd-visible .top-osd{display:block}
+body.is-fullscreen .screen:not(.osd-visible) .screen-tools,.screen:fullscreen:not(.osd-visible) .screen-tools{opacity:0;pointer-events:none}
+.radio-card{width:88%;grid-template-columns:minmax(60px,88px) minmax(0,1fr);gap:10px 14px}.radio-logo{width:88px;height:88px;max-width:100%;object-fit:contain}.radio-name{font-size:clamp(15px,2.5vw,22px)}.radio-controls{padding:8px 10px;gap:8px}.radio-play{width:36px;height:36px;flex-basis:36px}.radio-wave{gap:2px}
+@media(max-width:650px){.receiver{grid-template-columns:minmax(0,1fr) 145px;gap:6px}.channel{grid-template-columns:17px 24px minmax(0,1fr);gap:4px;padding:4px}.logo{width:24px;height:24px}.channel-copy .name{font-size:10px}.receiver-info{padding:8px;gap:4px}.info-name{font-size:13px}.info-number{font-size:16px}.info-stats{gap:5px}.radio-logo{width:65px;height:65px}.radio-card{grid-template-columns:65px minmax(0,1fr)}}
 </style>
 </head>
 <body data-mode="tnt">
@@ -68,14 +113,15 @@ body:has(.editor:not([hidden])) .screen:fullscreen{width:100%;height:100%}
  <button id="iptv" class="tab" aria-pressed="false">IPTV</button>
  <input id="search" class="search" type="search" placeholder="Search channels" autocomplete="off">
 </nav>
-<section class="screen" id="screen">
+<div class="receiver"><main class="main-view"><div class="video-space"><section class="screen" id="screen">
  <canvas id="noise" width="180" height="102"></canvas>
- <div class="empty" id="empty"><div class="mark"><svg viewBox="0 0 32 32"><rect x="4" y="8" width="24" height="17" rx="4"/><path d="m11 3 5 5 5-5M12 29h8"/></svg></div><strong id="emptyTitle">Live TV</strong><small id="emptyHint">Choose a channel below</small></div>
+ <div class="empty" id="empty"><div class="mark"><svg viewBox="0 0 32 32"><rect x="4" y="8" width="24" height="17" rx="4"/><path d="m11 3 5 5 5-5M12 29h8"/></svg></div><strong id="emptyTitle">Live TV</strong><small id="emptyHint">Choose a channel on the right</small></div>
  <video id="video" controls playsinline></video>
  <iframe id="frame" title="Live TV" allow="autoplay; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
  <div class="radio-stage" id="radioStage" hidden><div class="radio-card"><img id="radioLogo" class="radio-logo" alt=""><div class="radio-info"><div class="radio-kicker">PEBBLY RADIO</div><div id="radioName" class="radio-name" dir="auto"></div><div id="radioFrequency" class="radio-frequency"></div><div class="radio-live"><i></i><span id="radioState">Ready to listen</span></div></div><div class="radio-controls"><button type="button" class="radio-play" id="radioPlay" aria-label="Play"><svg viewBox="0 0 24 24"><path id="radioPlayIcon" d="M8 5v14l11-7z"/></svg></button><div class="radio-wave" id="radioWave" aria-hidden="true"><i style="--h:8px;--d:0s"></i><i style="--h:25px;--d:-0.13s"></i><i style="--h:19px;--d:-0.26s"></i><i style="--h:13px;--d:-0.39s"></i><i style="--h:30px;--d:-0.52s"></i><i style="--h:24px;--d:-0.65s"></i><i style="--h:18px;--d:-0.78s"></i><i style="--h:12px;--d:0s"></i><i style="--h:29px;--d:-0.13s"></i><i style="--h:23px;--d:-0.26s"></i><i style="--h:17px;--d:-0.39s"></i><i style="--h:11px;--d:-0.52s"></i><i style="--h:28px;--d:-0.65s"></i><i style="--h:22px;--d:-0.78s"></i><i style="--h:16px;--d:0s"></i><i style="--h:10px;--d:-0.13s"></i><i style="--h:27px;--d:-0.26s"></i><i style="--h:21px;--d:-0.39s"></i><i style="--h:15px;--d:-0.52s"></i><i style="--h:9px;--d:-0.65s"></i><i style="--h:26px;--d:-0.78s"></i><i style="--h:20px;--d:0s"></i><i style="--h:14px;--d:-0.13s"></i><i style="--h:8px;--d:-0.26s"></i></div><label class="radio-volume"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg><input id="radioVolume" type="range" min="0" max="1" step=".01" value="1" aria-label="Volume"></label></div><audio id="audio"></audio></div></div>
- <div class="screen-tools"><button class="icon-button" id="screenFull" title="Full screen" aria-label="Full screen">⛶</button></div>
-</section>
+ <div class="top-osd" id="topOsd"><div class="info-main"><span class="info-number" id="osdNumber">—</span><span class="info-name" id="osdName">Live TV</span><span class="info-source" id="osdSource">TNT</span></div><div class="info-detail"><span id="osdDetail">Select a channel</span><span id="osdQuality">—</span><span id="osdClock">—</span></div></div><div class="screen-tools"><button class="icon-button" id="screenFull" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path id="fullIcon" d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg></button></div>
+</section></div>
+<div class="receiver-info" id="receiverInfo" data-state="idle"><div class="info-main"><span class="info-number" id="infoNumber">—</span><span class="info-name" id="infoName">Live TV</span><span class="info-source" id="infoSource">TNT</span></div><span class="info-time" id="infoClock">—</span><div class="info-detail" id="infoDetail">Select a channel</div><div class="info-stats"><span class="info-state" id="infoState">Standby</span><span id="infoQuality">—</span></div></div>
 <div class="message"><span id="status" role="status" aria-live="polite"></span><button class="action" id="retry" hidden>Retry</button><button class="action" id="stop" hidden>Stop</button></div>
 <form class="editor" id="editor" hidden>
  <input name="name" placeholder="Channel name" maxlength="80" required>
@@ -83,6 +129,6 @@ body:has(.editor:not([hidden])) .screen:fullscreen{width:100%;height:100%}
  <button class="action" type="submit">Add</button><button class="action" type="button" id="importButton">M3U</button>
  <input id="import" type="file" accept=".m3u,.m3u8,.json">
 </form>
-<div class="channels" id="channels"></div>
+</main><aside class="guide"><div class="guide-head">Channels <span id="channelCount">0</span></div><div class="channels" id="channels"></div></aside></div>
 <script src="hls.min.js"></script><script src="tv-data.js"></script><script src="tv.js"></script>
 </body></html>
