@@ -548,7 +548,7 @@ pub fn try_load_from(path: &Path) -> Option<Settings> {
 }
 
 pub fn try_load() -> Option<Settings> {
-    try_load_from(&settings_path())
+    try_load_from(&settings_path()).map(lite_profile)
 }
 
 /// What the settings window saves: the fields it changed since `base` (what it loaded or last
@@ -598,8 +598,56 @@ pub fn rebase_api_apps(working: &mut Settings, saved: &mut Settings, disk: Optio
     }
 }
 
+/// The Lite edition only runs the requested activities. Keep the original card styling.
+pub fn lite_profile(mut s: Settings) -> Settings {
+    s.media_enabled = true;
+    s.idle_clock = true;
+    s.weather_in_stack = true;
+    s.wheel_switches_activity = true;
+    s.timer_enabled = false;
+    s.stopwatch_enabled = false;
+    s.buds_enabled = false;
+    s.buds_offer = false;
+    s.match_enabled = false;
+    s.volume_moment = false;
+    s.power_moment = false;
+    s.privacy_on = false;
+    s.headsets_on = false;
+    s.brief_morning = false;
+    s.away_summary = false;
+    s.live_enabled = false;
+    s.capture_moment = false;
+    s.capture_to_shelf = false;
+    s.transfer_on = false;
+    s.claude_ask = false;
+    s.api_enabled = false;
+    s.games_steam = false;
+    s.games_epic = false;
+    s.games_downloads = false;
+    s.games_playtime = false;
+    s.island_on = false;
+    s.wellbeing_on = false;
+    s.wellbeing_in_brief = false;
+    s.wellbeing_limit_moments = false;
+    s.music_week = false;
+    s.update_check = false;
+    s.hotkey_question = QuestionHotkey::Off;
+    s.hotkey_picker = Hotkey::Off;
+    s.tray_left_click = TrayClick::Settings;
+    s.language = crate::i18n::LanguagePick::English;
+    s
+}
+
 pub fn load() -> Settings {
-    load_from(&settings_path())
+    let path = settings_path();
+    if path.exists() { return lite_profile(load_from(&path)); }
+    // Import the existing appearance and weather settings once; never overwrite the original.
+    let old = path.parent().and_then(|p| p.parent()).map(|p| p.join("Pebbly").join("settings.json"));
+    let mut initial = old.as_deref().and_then(try_load_from).unwrap_or_default();
+    initial.autostart = false;
+    let initial = lite_profile(initial);
+    let _ = save_to(&path, &initial);
+    initial
 }
 
 /// Writes a temporary file next to the target, then renames it over the target.
@@ -626,6 +674,7 @@ pub fn current() -> Arc<Settings> {
 }
 
 pub fn install(s: Settings) {
+    let s = lite_profile(s);
     crate::i18n::set_language(crate::i18n::chosen(s.language));
     if let Ok(mut c) = CURRENT.write() {
         *c = Some(Arc::new(s));
@@ -657,6 +706,14 @@ mod tests {
         assert_eq!(parse(r#"{"buds_pc_action": "next"}"#).buds_pc_action, BudsPcAction::Next);
         let changed = with_buds_pc_action(None, &Settings::default(), BudsPcAction::Screenshot);
         assert_eq!(changed.buds_pc_action, BudsPcAction::Screenshot);
+    }
+
+    #[test]
+    fn lite_disables_unrequested_activities() {
+        let s = lite_profile(Settings::default());
+        assert!(s.media_enabled && s.idle_clock && s.weather_in_stack);
+        assert!(!s.buds_enabled && !s.match_enabled && !s.api_enabled && !s.games_steam);
+        assert!(!s.capture_moment && !s.transfer_on && !s.wellbeing_on && !s.update_check);
     }
 
     #[test]
