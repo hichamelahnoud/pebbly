@@ -3157,6 +3157,7 @@ impl App {
     /// An app's item's right-hand status: a prompt asks, a notification says nothing, an
     /// activity says where it is.
     fn app_status(i: &LiveItem, app: &AppMeta, now: u64) -> String {
+        if i.id.starts_with(crate::activities::notifications::PREFIX) { return String::new(); }
         match i.state {
             _ if app.prompt => tr("İzin istiyor").to_string(),
             _ if app.life_ms.is_some() => String::new(),
@@ -3229,7 +3230,7 @@ impl App {
                 // The API's ids are the apps' own.
                 crate::platform::ipc::Command::Live(m) if settings::current().live_enabled && push_id_ok(&m.id) => self.live.apply(*m, now),
                 crate::platform::ipc::Command::Live(_) => {}
-                crate::platform::ipc::Command::Update => self.updater.apply(),
+                crate::platform::ipc::Command::Update => {},
                 crate::platform::ipc::Command::AskGone { id } => self.live.drop_ask(&id),
                 // Ours to send, never to take.
                 crate::platform::ipc::Command::Answer { .. } => {}
