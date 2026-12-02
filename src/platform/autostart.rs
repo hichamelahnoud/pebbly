@@ -10,7 +10,7 @@ use windows::Win32::System::Registry::{
 
 const RUN: PCWSTR = w!(r"Software\Microsoft\Windows\CurrentVersion\Run");
 /// The Run value's name.
-pub const NAME: &str = "Pebbly";
+pub const NAME: &str = "PebblyLite";
 
 pub fn autostart_enabled() -> bool {
     run_value(NAME).is_some()
