@@ -166,6 +166,7 @@ const MUSIC_SAVE_MS: u64 = 300_000;
 const TIMER_CARET: usize = 18;
 /// The Buds' case opened: the offer to connect, unless they came by themselves meanwhile.
 const TIMER_BUDS_OFFER: usize = 19;
+const TIMER_NOTIFICATIONS: usize = 25;
 const CARET_BLINK_MS: u32 = 530;
 /// Characters a line of the question card's answer holds, about (13.5 px over 330 DIP; a little
 /// short, so the area is rather too tall than cut).
@@ -662,6 +663,7 @@ struct OutputUi {
 
 pub struct App {
     tv_child: Option<std::process::Child>,
+    notifications: crate::activities::notifications::Reader,
     compositor: Compositor,
     gfx: Gfx,
     ui: Ui,
@@ -971,6 +973,7 @@ impl App {
         let output_watch = OutputWatch::start().inspect_err(|e| log(&format!("audio output watch: {e:?}"))).ok();
         let mut app = App {
             tv_child: None,
+            notifications: Default::default(),
             compositor: compositor.clone(),
             gfx,
             ui,
@@ -1367,7 +1370,7 @@ impl App {
             p.push(Presence { kind: ActivityKind::Capture, state: PresenceState::Moment, changed_ms: *at });
         }
         // An app's items follow the API's switch; the rest, the live activities'.
-        for i in self.live.items().iter().filter(|i| if i.app.is_some() { s.api_enabled } else { s.live_enabled }) {
+        for i in self.live.items().iter().filter(|i| i.id.starts_with(crate::activities::notifications::PREFIX) || if i.app.is_some() { s.api_enabled } else { s.live_enabled }) {
             let state = match i.state {
                 LiveState::Wait => PresenceState::Waiting,
                 LiveState::Done => PresenceState::Done,
@@ -3172,7 +3175,7 @@ impl App {
             status: Self::app_status(i, app, now),
             icon: self.app_icon(app.icon.as_ref(), APP_PILL_ICON_DIP, self.ui.pill_scale.0),
             accent: app.accent.unwrap_or_else(crate::render::pill::timer_accent),
-            ring: app.prompt || (i.state == LiveState::Wait && app.life_ms.is_none()),
+            ring: !i.id.starts_with(crate::activities::notifications::PREFIX) && (app.prompt || (i.state == LiveState::Wait && app.life_ms.is_none())),
         }
     }
 
@@ -4008,6 +4011,58 @@ impl App {
         }
     }
 
+    fn enable_notifications(&mut self) -> Result<()> {
+        if self.notifications.enable().is_err() {
+            crate::platform::tray::open_windows_notifications();
+            return Ok(());
+        }
+        unsafe { SetTimer(Some(self.main.hwnd), TIMER_NOTIFICATIONS, 2000, None) };
+        self.poll_notifications()
+    }
+
+    fn disable_notifications(&mut self) -> Result<()> {
+        self.notifications.disable();
+        unsafe { let _ = KillTimer(Some(self.main.hwnd), TIMER_NOTIFICATIONS); }
+        let ids: Vec<_> = self.live.items().iter().filter(|i| i.id.starts_with(crate::activities::notifications::PREFIX)).map(|i| i.key).collect();
+        for id in ids { self.live.remove(id); }
+        self.refresh()
+    }
+
+    fn poll_notifications(&mut self) -> Result<()> {
+        use crate::activities::notifications::{Poll, PREFIX};
+        use crate::activities::live::LiveMsg;
+        let notices = match self.notifications.poll() {
+            Poll::Idle => return Ok(()),
+            Poll::Denied => return self.disable_notifications(),
+            Poll::Snapshot(notices) => notices,
+        };
+        let now = now_ms();
+        let mut changed = false;
+        let gone: Vec<_> = self.live.items().iter()
+            .filter(|i| i.id.starts_with(PREFIX) && !notices.iter().any(|n| n.id == i.id))
+            .map(|i| i.key).collect();
+        for key in gone { self.live.remove(key); changed = true; }
+        for n in notices.into_iter().rev() {
+            let key = crate::activities::live::live_key(&n.id);
+            let state = match self.live.get(key) {
+                None => { changed = true; LiveState::Wait },
+                Some(i) if i.state == LiveState::Wait && now.saturating_sub(i.changed_ms) < 4000 => LiveState::Wait,
+                Some(i) => { if i.state != LiveState::Run { changed = true; } LiveState::Run },
+            };
+            let text = crate::activities::live::cut(&n.body, 120);
+            let title = crate::activities::live::cut(&n.title, 40);
+            if self.live.get(key).is_some_and(|i| i.title != title || i.text != text) { changed = true; }
+            let owner = n.id.clone();
+            self.live.apply(LiveMsg {
+                id: n.id, title, text, progress: None, state, claude: None,
+                app: Some(Box::new(AppMeta { owner, name: n.app, exe: "Windows notification".into(),
+                    client_id: String::new(), icon: Some(AppIcon::Glyph('●')),
+                    accent: Some((125, 170, 255)), buttons: Vec::new(), prompt: false, life_ms: None })),
+            }, now);
+        }
+        if changed { self.refresh() } else { Ok(()) }
+    }
+
     fn toggle_tv(&mut self) -> Result<()> {
         if self.tv_child.as_mut().is_some_and(|c| c.try_wait().ok().flatten().is_none()) {
             self.stop_tv();
@@ -4167,7 +4222,9 @@ impl App {
             }
             crate::platform::tray::MENU_WEATHER => self.open_card(OpenCard::Activity(ActivityKind::Weather), false),
             crate::platform::tray::MENU_TELEVISION => self.toggle_tv(),
-            crate::platform::tray::MENU_NOTIFICATIONS => { crate::platform::tray::open_windows_notifications(); Ok(()) },
+            crate::platform::tray::MENU_NOTIFICATIONS => self.enable_notifications(),
+            crate::platform::tray::MENU_SYSTEM_NOTIFICATIONS => { crate::platform::tray::open_windows_notifications(); Ok(()) },
+            crate::platform::tray::MENU_DISABLE_NOTIFICATIONS => self.disable_notifications(),
             MENU_BRIEF => self.open_card(OpenCard::Brief, false),
             MENU_WELLBEING => self.open_card(OpenCard::Wellbeing, false),
             MENU_MUSIC => self.open_card(OpenCard::Music, false),
@@ -4475,6 +4532,7 @@ impl App {
                 self.check_wallpaper();
                 Ok(())
             }
+            UiEvent::Timer(TIMER_NOTIFICATIONS) => self.poll_notifications(),
             UiEvent::Timer(TIMER_MUSIC) => {
                 self.follow_music();
                 Ok(())
