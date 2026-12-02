@@ -207,7 +207,7 @@ fn nonce() -> String {
 }
 
 fn main() {
-    if forward(&std::env::args().collect::<Vec<_>>()) {
+    if std::env::args().nth(1).is_some_and(|a| matches!(a.as_str(), "push" | "claude-hook" | "claude-hooks" | "update")) {
         return;
     }
     // One instance: a second launch exits silently. Started by an update, it waits (up to 30 s)
@@ -238,37 +238,18 @@ fn main() {
     };
     // Now Bar, the name before: a copy still running gives way, and what it kept (settings, log,
     // starting with Windows) moves over before anything reads or writes it here.
-    let gave_way = !pebbly::legacy::running() || pebbly::legacy::quit_running(std::time::Duration::from_secs(10));
-    let adopted = pebbly::legacy::adopt();
-    pebbly::platform::updater::cleanup_old();
-    // After an update (or any new exe dropped in): the installed apps list shows this version.
-    if let Some(dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(std::path::Path::to_path_buf)) {
-        pebbly::platform::uninstall_entry::refresh_version(&dir, pebbly::platform::updater::VERSION);
-    }
+    // Lite has its own data folder; do not migrate or replace an existing installation.
     std::panic::set_hook(Box::new(|info| log(&format!("panic: {info}"))));
     let build = pebbly::platform::os::build();
     log(&format!("windows build {build:?} ({:?})", pebbly::platform::os::generation()));
-    if !gave_way {
-        log("now bar: a Now Bar still runs");
-    }
-    for line in adopted {
-        log(&format!("now bar: {line}"));
-    }
     if build.is_some_and(|b| !pebbly::platform::os::supported(b)) {
         pebbly::i18n::set_language(pebbly::i18n::chosen(pebbly::settings::load().language));
         return message_box(tr("Pebbly, Windows 10 sürüm 1809 veya sonrasını gerektirir."));
-    }
-    // The app was moved: Claude's hooks still point at the old exe, which is gone.
-    if let Ok(exe) = std::env::current_exe().map(|p| p.to_string_lossy().into_owned()) {
-        let moved = pebbly::claude_hooks::rewrite(|v| pebbly::claude_hooks::follow(v, &exe, |c| std::path::Path::new(c).exists()));
-        if let Ok(true) = moved {
-            log(&format!("claude hooks moved to {exe}"));
-        }
     }
     if let Err(e) = run() {
         log(&format!("fatal: {e:?}"));
         message_box(&trf("Pebbly açılamadı: {}\nAyrıntılar: {}", &[&e, &log_path().display()]));
     }
     // An update quit the loop: start the new Pebbly (it waits for this one's mutex).
-    pebbly::platform::updater::restart_after_update();
+    // Lite never installs an upstream update.
 }
