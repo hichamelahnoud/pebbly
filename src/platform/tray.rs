@@ -24,6 +24,8 @@ pub const MENU_QUESTION: u32 = 12;
 pub const MENU_WEATHER: u32 = 13;
 pub const MENU_TELEVISION: u32 = 14;
 pub const MENU_NOTIFICATIONS: u32 = 15;
+pub const MENU_SYSTEM_NOTIFICATIONS: u32 = 16;
+pub const MENU_DISABLE_NOTIFICATIONS: u32 = 17;
 
 /// Opens Windows' own notification history, without reading or copying private notifications.
 pub fn open_windows_notifications() {
@@ -118,7 +120,9 @@ pub fn show_menu(owner: HWND, autostart: bool, match_items: bool, update: Option
         let Ok(menu) = CreatePopupMenu() else { return 0 };
         let _ = AppendMenuW(menu, MF_STRING, MENU_WEATHER as usize, w!("Weather"));
         let _ = AppendMenuW(menu, MF_STRING, MENU_TELEVISION as usize, w!("TV / Radio / IPTV"));
-        let _ = AppendMenuW(menu, MF_STRING, MENU_NOTIFICATIONS as usize, w!("Windows notifications"));
+        let _ = AppendMenuW(menu, MF_STRING, MENU_NOTIFICATIONS as usize, w!("Enable notification previews"));
+        let _ = AppendMenuW(menu, MF_STRING, MENU_DISABLE_NOTIFICATIONS as usize, w!("Disable notification previews"));
+        let _ = AppendMenuW(menu, MF_STRING, MENU_SYSTEM_NOTIFICATIONS as usize, w!("Windows notification center"));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
         let check = if autostart { MF_CHECKED } else { MF_UNCHECKED };
         let _ = AppendMenuW(menu, MF_STRING | check, MENU_AUTOSTART as usize, &HSTRING::from(tr("Windows ile başlat")));
