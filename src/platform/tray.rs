@@ -21,6 +21,22 @@ pub const MENU_BRIEF: u32 = 9;
 pub const MENU_WELLBEING: u32 = 10;
 pub const MENU_MUSIC: u32 = 11;
 pub const MENU_QUESTION: u32 = 12;
+pub const MENU_WEATHER: u32 = 13;
+pub const MENU_TELEVISION: u32 = 14;
+pub const MENU_NOTIFICATIONS: u32 = 15;
+
+/// Opens Windows' own notification history, without reading or copying private notifications.
+pub fn open_windows_notifications() {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{keybd_event, KEYEVENTF_KEYUP, KEYBD_EVENT_FLAGS};
+    // Win+N on Windows 11, Win+A on Windows 10.
+    let letter = if crate::platform::os::build().unwrap_or(0) >= 22000 { b'N' } else { b'A' };
+    unsafe {
+        keybd_event(0x5b, 0, KEYBD_EVENT_FLAGS(0), 0);
+        keybd_event(letter, 0, KEYBD_EVENT_FLAGS(0), 0);
+        keybd_event(letter, 0, KEYEVENTF_KEYUP, 0);
+        keybd_event(0x5b, 0, KEYEVENTF_KEYUP, 0);
+    }
+}
 
 const TRAY_ID: u32 = 1;
 
@@ -83,7 +99,7 @@ pub fn create_tray(owner: HWND) -> Result<()> {
     nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
     nid.uCallbackMessage = WM_TRAY;
     nid.hIcon = pill_icon()?;
-    for (dst, src) in nid.szTip.iter_mut().zip("Pebbly".encode_utf16()) {
+    for (dst, src) in nid.szTip.iter_mut().zip("Pebbly Lite".encode_utf16()) {
         *dst = src;
     }
     unsafe { Shell_NotifyIconW(NIM_ADD, &nid).ok() }
@@ -100,21 +116,9 @@ pub fn remove_tray(owner: HWND) {
 pub fn show_menu(owner: HWND, autostart: bool, match_items: bool, update: Option<&str>) -> u32 {
     unsafe {
         let Ok(menu) = CreatePopupMenu() else { return 0 };
-        if let Some(version) = update {
-            let _ = AppendMenuW(menu, MF_STRING, MENU_UPDATE as usize, &HSTRING::from(trf("Güncelle: {}", &[&version])));
-            let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
-        }
-        if match_items {
-            let _ = AppendMenuW(menu, MF_STRING, MENU_MATCH_OPEN as usize, &HSTRING::from(tr("Maç sayfasını aç")));
-            let _ = AppendMenuW(menu, MF_STRING, MENU_MATCH_HIDE as usize, &HSTRING::from(tr("Maçı gizle")));
-            let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
-        }
-        let _ = AppendMenuW(menu, MF_STRING, MENU_BRIEF as usize, w!("Now Brief"));
-        let _ = AppendMenuW(menu, MF_STRING, MENU_WELLBEING as usize, &HSTRING::from(tr("Dijital Denge")));
-        let _ = AppendMenuW(menu, MF_STRING, MENU_MUSIC as usize, &HSTRING::from(tr("Haftanın müziği")));
-        let _ = AppendMenuW(menu, MF_STRING, MENU_QUESTION as usize, &HSTRING::from(tr("Claude'a sor")));
-        let _ = AppendMenuW(menu, MF_STRING, MENU_TIMER as usize, &HSTRING::from(tr("Zamanlayıcı başlat")));
-        let _ = AppendMenuW(menu, MF_STRING, MENU_STOPWATCH as usize, &HSTRING::from(tr("Kronometre başlat")));
+        let _ = AppendMenuW(menu, MF_STRING, MENU_WEATHER as usize, w!("Weather"));
+        let _ = AppendMenuW(menu, MF_STRING, MENU_TELEVISION as usize, w!("TV / Radio / IPTV"));
+        let _ = AppendMenuW(menu, MF_STRING, MENU_NOTIFICATIONS as usize, w!("Windows notifications"));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
         let check = if autostart { MF_CHECKED } else { MF_UNCHECKED };
         let _ = AppendMenuW(menu, MF_STRING | check, MENU_AUTOSTART as usize, &HSTRING::from(tr("Windows ile başlat")));
