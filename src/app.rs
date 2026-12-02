@@ -1204,7 +1204,7 @@ impl App {
         let s = settings::current();
         s.fullscreen_hide
             && fullscreen_now(self.ui.monitor)
-            && !foreground_exe().is_some_and(|exe| never_fullscreen(&exe) || s.fullscreen_exceptions.iter().any(|x| x.eq_ignore_ascii_case(&exe)))
+            && !foreground_exe().is_some_and(|exe| exe.eq_ignore_ascii_case("pebbly-tv.exe") || never_fullscreen(&exe) || s.fullscreen_exceptions.iter().any(|x| x.eq_ignore_ascii_case(&exe)))
     }
 
     fn check_fullscreen(&mut self) -> Result<()> {
