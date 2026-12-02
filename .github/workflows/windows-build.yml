@@ -3,6 +3,9 @@ on:
   push:
     branches: [pebbly-lite]
   workflow_dispatch:
+concurrency:
+  group: pebbly-lite-windows-build
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
