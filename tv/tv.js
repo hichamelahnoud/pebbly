@@ -191,6 +191,8 @@ const hostCommand=command=>window.chrome?.webview?.postMessage(command);
 $('closeWindow').onclick=()=>hostCommand('close');
 $('sizeWindow').onclick=()=>hostCommand('toggle-size');
 $('windowDrag').addEventListener('mousedown',e=>{if(e.button===0&&!e.target.closest('button'))hostCommand('drag')});
+$('resizeGrip').addEventListener('mousedown',e=>{if(e.button===0){e.preventDefault();hostCommand('resize-bottom-right')}});
+$('osdHotspot').addEventListener('pointerenter',showOsd);
 function applyFullscreen(value){
  document.body.classList.toggle('is-fullscreen',value);
  $('screenFull').title=value?'Exit full screen':'Full screen';
