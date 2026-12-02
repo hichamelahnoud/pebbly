@@ -1185,12 +1185,21 @@ pub fn paint_pill_content(ink: &Ink, c: &PillContent, w: f32, h: f32, s: &Scale)
 /// city), "20:42" and " · Çar 21 Eki · 18°".
 #[allow(clippy::too_many_arguments)]
 fn paint_clock(ink: &Ink, time: &str, date: &str, weather: Option<&(String, String)>, fx: Option<WeatherFx>, w: f32, h: f32, s: &Scale) -> Result<()> {
-    let label = match weather {
-        Some((_, temp)) => format!("{date} · {temp}"),
-        None => date.to_string(),
-    };
-    let circle = weather.map(|(symbol, _)| (symbol.as_str(), fx.map_or((0x8A, 0x8A, 0x8A), fx_accent)));
-    paint_value_label(ink, circle, time, &label, w, h, s)
+    if let Some((symbol, temp)) = weather {
+        let d = |v: f32| v * s.0;
+        let size = d(24.0);
+        let dot = rect(d(4.0), ((h - size) / 2.0).round(), size, size);
+        let (r, g, b) = fx.map_or((0x8A, 0x8A, 0x8A), fx_accent);
+        ink.rrect(dot, size / 2.0, rgba(r, g, b, 0.28))?;
+        ink.text(symbol, dot, &TextStyle::new(Face::Text, Weight::Regular, d(14.0), white(1.0)).centered().emoji())?;
+        let temp_style = TextStyle::new(Face::Text, Weight::SemiBold, d(12.5), white(1.0)).tabular();
+        let temp_w = ink.measure(temp, &temp_style)?;
+        ink.text(temp, rect(d(33.0), 0.0, temp_w + d(3.0), h), &temp_style)?;
+        let left = d(33.0) + temp_w + d(9.0);
+        let style = TextStyle::new(Face::Text, Weight::Medium, d(12.0), white(0.94)).tabular().centered().ellipsis();
+        return ink.text(&format!("{time} · {date}"), rect(left, 0.0, (w - left - d(9.0)).max(0.0), h), &style);
+    }
+    paint_value_label(ink, None, time, date, w, h, s)
 }
 
 /// One circle, a value and its label, as every pill: the emoji on its colour (or a clock glyph
