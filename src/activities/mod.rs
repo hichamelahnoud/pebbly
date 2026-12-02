@@ -24,6 +24,7 @@ pub mod games;
 pub mod games_worker;
 pub mod island;
 pub mod live;
+pub mod notifications;
 pub mod lyrics;
 pub mod lyrics_worker;
 pub mod power;
