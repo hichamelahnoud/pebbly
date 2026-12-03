@@ -73,7 +73,9 @@ jobs:
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           [System.IO.Compression.ZipFile]::CreateFromDirectory((Join-Path $PWD 'portable'), (Join-Path $PWD 'payload.zip'), [System.IO.Compression.CompressionLevel]::Optimal, $false)
           $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-          & $csc /nologo /target:winexe /platform:x64 /optimize+ /out:Pebbly-Lite.exe /resource:payload.zip,payload.zip /reference:System.Windows.Forms.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll tv/StartLite.cs
+          Copy-Item -LiteralPath (Join-Path $PWD 'tv\StartLite.cs') -Destination (Join-Path $PWD 'StartLite.cs') -Force
+          if (!(Test-Path -LiteralPath (Join-Path $PWD 'StartLite.cs'))) { throw 'Launcher source missing' }
+          & $csc /nologo /target:winexe /platform:x64 /optimize+ /out:Pebbly-Lite.exe /resource:payload.zip,payload.zip /reference:System.Windows.Forms.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll StartLite.cs
           if ($LASTEXITCODE -ne 0 -or !(Test-Path Pebbly-Lite.exe)) { throw 'Launcher build failed' }
       - uses: actions/upload-artifact@v4
         with:
