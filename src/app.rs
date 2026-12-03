@@ -1807,9 +1807,9 @@ impl App {
                 .map(|(h, _)| PillContent::Headset { name: h.name.clone(), pct: h.pct }),
             ActivityKind::Shelf => (!self.shelf.is_empty()).then(|| self.shelf_pill(false)),
             ActivityKind::Television => Some(PillContent::App {
-                key: 0, title: "TV / TNT".into(), text: "IPTV".into(), status: String::new(),
+                key: 0, title: "Live TV".into(), text: "Radio · IPTV".into(), status: String::new(),
                 icon: Some(AppIcon::Glyph(crate::render::icons::glyph(crate::render::icons::Icon::Monitor))),
-                accent: (120, 170, 255), ring: false,
+                accent: (91, 145, 218), ring: false,
             }),
             ActivityKind::Weather if settings::top_island() => {
                 let (time, date) = clock_text(unix_now() + tz_offset_s());
