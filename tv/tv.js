@@ -82,16 +82,33 @@ function radioUI(state){
 function channelNumber(ch){return ch?String(list().indexOf(ch)+1).padStart(4,'0'):'—'}
 function updateReceiver(){
  const name=active?.name||(mode==='radio'?'Live Radio':'Live TV');
- const source=mode.toUpperCase(),number=channelNumber(active);
- const now=new Date(),clock=now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hour12:false});
- const state={idle:'Standby',loading:'Connecting',playing:'On air',paused:'Paused',error:'Unavailable',embedded:'External player'}[streamState]||'Standby';
- const dims=streamState==='playing'&&video.videoWidth&&video.videoHeight?video.videoWidth+' × '+video.videoHeight:null;
- const rate=streamState==='playing'&&streamRate>0?(streamRate/1e6).toFixed(1)+' Mbps':null;
- const quality=[dims,rate].filter(Boolean).join(' · ')||'—';
- const detail=active?(streamState==='error'?($('status').textContent||'Stream unavailable'):streamState==='embedded'?'Official player · stream metadata unavailable':mode==='radio'?'Radio broadcast · Internet stream':'Internet broadcast · '+(streamState==='playing'?'Playing':state)):'Select a channel';
- const values={infoNumber:number,osdNumber:number,infoName:name,osdName:name,infoSource:source,osdSource:source,infoClock:clock,osdClock:clock,infoDetail:detail,osdDetail:detail,infoState:state,infoQuality:quality,osdQuality:quality};
- for(const [id,value] of Object.entries(values))$(id).textContent=value;
- $('receiverInfo').dataset.state=streamState;
+ const source=mode.toUpperCase(),number=active?channelNumber(active):'----';
+ const now=new Date(),clock=now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false});
+ const date=now.toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'});
+ const day=now.toLocaleDateString('en-GB',{weekday:'long'});
+ const state={idle:'Standby',loading:'Connecting',playing:'On air',paused:'Paused',error:'Unavailable',embedded:'Official player'}[streamState]||'Standby';
+ const visibleVideo=mode!=='radio'&&['playing','paused'].includes(streamState)&&video.videoWidth>0;
+ const dims=visibleVideo?video.videoWidth+' × '+video.videoHeight:'—';
+ const rate=streamState==='playing'&&streamRate>0?(streamRate/1e6).toFixed(1)+' Mbps':'—';
+ const level=hls&&hls.currentLevel>=0?hls.levels?.[hls.currentLevel]:null;
+ const vc=visibleVideo?(level?.videoCodec||''):'';const ac=active&&streamState==='playing'?(level?.audioCodec||''):'';
+ const codec=vc.startsWith('avc')?'H.264':/^(hev|hvc)/.test(vc)?'HEVC':vc.startsWith('av01')?'AV1':vc?'VIDEO':'VIDEO';
+ const audioCodec=ac.startsWith('mp4a')?'AAC':ac.startsWith('ac-3')?'AC3':ac.startsWith('ec-3')?'EAC3':'AUDIO';
+ let percent=null;
+ if(visibleVideo&&typeof video.getVideoPlaybackQuality==='function'){
+  const q=video.getVideoPlaybackQuality();
+  if(q.totalVideoFrames>0)percent=Math.max(0,Math.min(100,Math.round(100*(q.totalVideoFrames-q.droppedVideoFrames)/q.totalVideoFrames)));
+ }
+ const detail=active?(streamState==='error'?($('status').textContent||'Stream unavailable'):streamState==='embedded'?'Official player · EPG unavailable':mode==='radio'?'Live radio · '+state:'Live broadcast · '+state):'Select a channel';
+ for(const p of ['info','osd']){
+  const fields={Number:number,Name:name,Source:source,Clock:clock,Date:date,Day:day,Detail:detail,State:state,Quality:visibleVideo?'Digital video':'—',Res:dims,Rate:rate,NowTime:'--:--',Hd:visibleVideo&&video.videoHeight>=1080?'FHD':'HD',Codec:codec,Audio:audioCodec,Signal:'—',Percent:percent===null?'—':percent+'%'};
+  for(const [suffix,value] of Object.entries(fields))$(p+suffix).textContent=value;
+  $(p+'Hd').classList.toggle('available',visibleVideo&&video.videoHeight>=720);
+  $(p+'Codec').classList.toggle('available',!!vc);$(p+'Audio').classList.toggle('available',!!ac);
+  $(p+'SignalBar').style.width='0%';$(p+'SignalBar').parentElement.title='RF signal strength is unavailable for internet streams';
+  $(p+'QualityBar').style.width=(percent??0)+'%';$(p+'QualityBar').parentElement.title='Percentage of decoded video frames not dropped; not RF signal quality';
+ }
+ $('receiverInfo').dataset.state=streamState;$('topOsd').dataset.state=streamState;
 }
 function showOsd(){screen.classList.add('osd-visible');clearTimeout(osdTimer);osdTimer=setTimeout(()=>screen.classList.remove('osd-visible'),4000)}
 function setStreamState(state){streamState=state;updateReceiver();if(document.body.classList.contains('is-fullscreen')||document.fullscreenElement)showOsd()}
