@@ -7,7 +7,7 @@ concurrency:
   group: pebbly-lite-windows-build
   cancel-in-progress: true
 permissions:
-  contents: read
+  contents: write
 jobs:
   windows:
     runs-on: windows-2022
@@ -62,7 +62,35 @@ jobs:
           Get-FileHash portable/*.exe -Algorithm SHA256 | Format-Table -AutoSize | Out-String -Width 250 | Set-Content portable/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Pebbly-Lite-Windows-x64
+          name: Pebbly-Lite-Receiver-v2-Windows-x64
           path: portable/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Build one-click launcher
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [System.IO.Compression.ZipFile]::CreateFromDirectory((Join-Path $PWD 'portable'), (Join-Path $PWD 'payload.zip'), [System.IO.Compression.CompressionLevel]::Optimal, $false)
+          $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+          & $csc /nologo /target:winexe /platform:x64 /optimize+ /out:Pebbly-Lite.exe /resource:payload.zip,payload.zip /reference:System.Windows.Forms.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll tv/StartLite.cs
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path Pebbly-Lite.exe)) { throw 'Launcher build failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pebbly-Lite-One-Click
+          path: Pebbly-Lite.exe
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish standalone installer
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = 'pebbly-lite-receiver-v2'
+          gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag Pebbly-Lite.exe --clobber --repo $env:GITHUB_REPOSITORY
+          } else {
+            gh release create $tag Pebbly-Lite.exe --target $env:GITHUB_SHA --title 'Pebbly Lite — Broadcast Edition' --notes 'Unsigned one-click Windows x64 package. Original music and weather, TV receiver and FM radio. Close older Pebbly before launch. Notification previews remain experimental.' --prerelease --latest=false --repo $env:GITHUB_REPOSITORY
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed; installer is available as an Actions artifact.' }
