@@ -324,6 +324,7 @@ impl PillContent {
             PillContent::Away { .. } => 240.0,
             PillContent::Transfer { .. } => 260.0,
             PillContent::Shelf { min_width_dip, .. } => min_width_dip.max(200.0),
+            PillContent::App { key: 0, title, .. } if title == "Live TV" => 202.0,
             PillContent::Live { claude: true, .. } | PillContent::App { .. } => 300.0,
             PillContent::Clock { .. } | PillContent::Weather { .. } | PillContent::Live { .. } => 220.0,
             PillContent::Match(m) if m.moment.is_some() => 240.0,
