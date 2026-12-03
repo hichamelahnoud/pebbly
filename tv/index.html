@@ -154,7 +154,7 @@ body{background:#101216;padding:12px;gap:10px}
 .top-osd.sat-box{top:auto;bottom:0;padding:16px 20px 18px;background:rgba(12,16,22,.93);border-radius:0;border-top:1px solid #ffffff18}
 .osd-hotspot{top:auto;bottom:0;height:12px}
 body.is-fullscreen .screen.osd-visible .top-osd,.screen:fullscreen.osd-visible .top-osd{animation:osdEnter .16s ease-out}
-@keyframes osdEnter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes osdEnter{from{opacity:0}to{opacity:1}}
 body[data-mode="radio"] .receiver-info,body[data-mode="radio"] .top-osd,body[data-mode="radio"] .screen-tools{display:none!important}
 body[data-mode="radio"] .video-space{display:flex;align-items:stretch}
 body[data-mode="radio"] .screen{width:100%;height:100%;aspect-ratio:auto;border-radius:12px;background:linear-gradient(135deg,#26313c,#12171e);align-self:stretch}
@@ -176,6 +176,11 @@ body[data-mode="radio"] .radio-wave{height:39px;gap:3px}
 body[data-mode="radio"] .radio-wave i{background:#96d9ba}
 body[data-mode="radio"] .radio-live{font-size:11px}
 @media(max-height:420px){body[data-mode="radio"] .radio-stage{padding:10px}body[data-mode="radio"] .radio-card{gap:8px}.fm-scale{display:none}}
+/* A native fullscreen window must use the whole viewport, regardless of normal layout. */
+body.is-fullscreen .receiver{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+body.is-fullscreen .main-view,body.is-fullscreen .video-space{display:block;width:100%;height:100%;min-height:0}
+body.is-fullscreen .screen{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;aspect-ratio:auto;border-radius:0}
+body.is-fullscreen .top-osd.sat-box,.screen:fullscreen .top-osd.sat-box{position:absolute;top:auto;bottom:0;left:0;right:0}
 </style>
 </head>
 <body data-mode="tnt">
