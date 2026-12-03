@@ -72,6 +72,7 @@ const {validURL,normalize,parseM3U}=TVData;
 let custom=[];try{custom=normalize(JSON.parse(localStorage.getItem(key)||'[]'))}catch{}
 let mode='tnt',active=null,hls=null,timeout=null,generation=0,sourceIndex=0,streamState='idle',osdTimer=null,streamRate=0;
 const video=$('video'),audio=$('audio'),iframe=$('frame'),screen=$('screen');
+video.autoplay=true;audio.autoplay=true;
 function radioUI(state){
  const playing=state==='playing';
  $('radioStage').classList.toggle('is-playing',playing);
@@ -99,13 +100,16 @@ function updateReceiver(){
   const q=video.getVideoPlaybackQuality();
   if(q.totalVideoFrames>0)percent=Math.max(0,Math.min(100,Math.round(100*(q.totalVideoFrames-q.droppedVideoFrames)/q.totalVideoFrames)));
  }
+ let buffer=null;
+ if(visibleVideo&&video.buffered.length){for(let i=0;i<video.buffered.length;i++){if(video.buffered.start(i)<=video.currentTime&&video.buffered.end(i)>=video.currentTime){buffer=Math.max(0,video.buffered.end(i)-video.currentTime);break}}}
+ const signal=buffer===null?null:Math.round(Math.min(1,buffer/10)*100);
  const detail=active?(streamState==='error'?($('status').textContent||'Stream unavailable'):streamState==='embedded'?'Official player · EPG unavailable':mode==='radio'?'Live radio · '+state:'Live broadcast · '+state):'Select a channel';
  for(const p of ['info','osd']){
-  const fields={Number:number,Name:name,Source:source,Clock:clock,Date:date,Day:day,Detail:detail,State:state,Quality:visibleVideo?'Digital video':'—',Res:dims,Rate:rate,NowTime:'--:--',Hd:visibleVideo&&video.videoHeight>=1080?'FHD':'HD',Codec:codec,Audio:audioCodec,Signal:'—',Percent:percent===null?'—':percent+'%'};
+  const fields={Number:number,Name:name,Source:source,Clock:clock,Date:date,Day:day,Detail:detail,State:state,Quality:visibleVideo?'Digital video':'—',Res:dims,Rate:rate,NowTime:'--:--',Hd:visibleVideo&&video.videoHeight>=1080?'FHD':'HD',Codec:codec,Audio:audioCodec,Signal:signal===null?(streamState==='embedded'?'IP':'—'):signal+'%',Percent:percent===null?'—':percent+'%'};
   for(const [suffix,value] of Object.entries(fields))$(p+suffix).textContent=value;
   $(p+'Hd').classList.toggle('available',visibleVideo&&video.videoHeight>=720);
   $(p+'Codec').classList.toggle('available',!!vc);$(p+'Audio').classList.toggle('available',!!ac);
-  $(p+'SignalBar').style.width='0%';$(p+'SignalBar').parentElement.title='RF signal strength is unavailable for internet streams';
+  $(p+'SignalBar').style.width=signal===null?'0%':signal+'%';$(p+'SignalBar').parentElement.title='Internet playback buffer: 100% means at least 10 seconds buffered. RF signal is unavailable.';
   $(p+'QualityBar').style.width=(percent??0)+'%';$(p+'QualityBar').parentElement.title='Percentage of decoded video frames not dropped; not RF signal quality';
  }
  $('receiverInfo').dataset.state=streamState;$('topOsd').dataset.state=streamState;
@@ -130,7 +134,7 @@ function ready(ch,token){
  screen.classList.add('playing');setAccent(ch);say(ch.name);setStreamState('playing');$('retry').hidden=true
 }
 function play(ch,index=0){
- clear();active=ch;sourceIndex=index;render();setStreamState('loading');const token=generation,url=ch.sources[index];
+ clear();active=ch;sourceIndex=index;render();setStreamState('loading');const token=generation,ordered=ch.sources.slice().sort((a,b)=>Number(/\/events\//.test(a))-Number(/\/events\//.test(b))),url=ordered[index];
  if(!url){const message=ch.id==='aflam'?'TNT only — no verified online stream':ch.id==='telemaroc'?'No verified online stream':'Stream unavailable — all sources failed';say(ch.name+' — '+message);setStreamState('error');$('emptyTitle').textContent=ch.name;$('emptyHint').textContent=message;$('retry').hidden=!ch.sources.length;$('stop').hidden=false;if(ch.kind==='radio'){$('radioStage').hidden=false;$('empty').hidden=true;setAccent(ch);radioUI('error')}return}
  $('stop').hidden=false;say(ch.name+(index?' — Trying alternate stream '+(index+1):''));setAccent(ch);
  let failed=false;
@@ -140,12 +144,12 @@ function play(ch,index=0){
   const stage=$('radioStage');stage.hidden=false;$('empty').hidden=true;$('noise').hidden=true;
   const frequency=ch.name.match(/^(.*?)\s+-\s+([0-9.]+\s*FM)$/i);
   const logo=$('radioLogo');logo.onerror=()=>{logo.onerror=null;logo.src=fallbackLogo(ch.name)};logo.src=ch.logo||fallbackLogo(ch.name);logo.alt=ch.name;
-  $('radioName').textContent=frequency?frequency[1]:ch.name;$('radioFrequency').textContent=frequency?frequency[2]:(ch.group||'Radio');
+  $('radioName').textContent=frequency?frequency[1]:ch.name;$('radioFrequency').textContent=frequency?frequency[2]:'ONLINE';const f=frequency?parseFloat(frequency[2]):NaN;$('fmNeedle').style.display=Number.isFinite(f)?'block':'none';$('fmNeedle').style.left=Math.max(0,Math.min(100,(f-87.5)/20.5*100))+'%';
   radioUI('loading');
   audio.onplaying=()=>ready(ch,token);audio.onerror=fail;
   audio.onpause=()=>{if(token===generation)radioUI('paused')};
   audio.onwaiting=()=>{if(token===generation&&!audio.paused)radioUI('loading')};
-  const start=()=>audio.play().catch(()=>{if(token===generation){clearTimeout(timeout);radioUI('paused');say(ch.name)}});
+  const start=()=>audio.play().catch(err=>{if(token!==generation)return;if(err.name==='NotAllowedError'){clearTimeout(timeout);radioUI('paused');setStreamState('paused')}else fail()});
   timeout=setTimeout(fail,20000);
   if(/\.m3u8(?:[?#]|$)/i.test(url)&&window.Hls&&Hls.isSupported()){hls=new Hls({enableWorker:true,maxBufferLength:20});hls.on(Hls.Events.MANIFEST_PARSED,start);hls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)fail()});hls.loadSource(url);hls.attachMedia(audio)}
   else{audio.src=url;start()}
@@ -155,14 +159,14 @@ function play(ch,index=0){
   $('empty').hidden=true;iframe.style.display='block';
   say(ch.name+' — Official player');
   iframe.onerror=fail;
-  iframe.onload=()=>{if(token===generation){clearTimeout(timeout);screen.classList.add('playing');say(ch.name+' — Official player (press play if needed)');setStreamState('embedded')}};
+  iframe.onload=()=>{if(token===generation){clearTimeout(timeout);screen.classList.add('playing');say(ch.name+' — Official player');setStreamState('embedded')}};
   timeout=setTimeout(fail,18000);
-  iframe.src=url;
+  const embed=new URL(url);embed.searchParams.set('autoplay','1');iframe.src=embed.href;
   if(ch.sources.length>1){$('retry').textContent='Next source';$('retry').hidden=false}
   return
  }
  video.style.display='block';video.onplaying=()=>ready(ch,token);video.onerror=fail;
- const start=()=>video.play().catch(err=>{if(token!==generation)return;if(err.name==='NotAllowedError'){say(ch.name+' — Press play');return}fail()});
+ const start=()=>video.play().catch(err=>{if(token!==generation)return;if(err.name==='NotAllowedError'){say(ch.name+' — Autoplay restricted');setStreamState('paused');return}fail()});
  timeout=setTimeout(fail,20000);
  if(/\.m3u8(?:[?#]|$)/i.test(url)&&window.Hls&&Hls.isSupported()){hls=new Hls({enableWorker:true,maxBufferLength:20});hls.on(Hls.Events.MANIFEST_PARSED,start);hls.on(Hls.Events.LEVEL_SWITCHED,(_,data)=>{if(token===generation){streamRate=hls?.levels?.[data.level]?.bitrate||0;updateReceiver()}});hls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)fail()});hls.loadSource(url);hls.attachMedia(video)}
  else{video.src=url;start()}
@@ -229,7 +233,7 @@ video.addEventListener('resize',updateReceiver);
 video.addEventListener('loadedmetadata',updateReceiver);
 video.addEventListener('pause',()=>{if(active&&mode!=='radio'&&streamState==='playing')setStreamState('paused')});
 audio.addEventListener('pause',()=>{if(active&&mode==='radio'&&streamState==='playing')setStreamState('paused')});
-setInterval(updateReceiver,15000);
+setInterval(()=>{if(!document.hidden)updateReceiver()},2000);
 $('editor').onsubmit=e=>{e.preventDefault();const name=e.target.elements.name.value.trim(),url=e.target.elements.url.value.trim();if(!name||!validURL(url)){say('Invalid stream URL');return}custom.push({id:'custom-'+Date.now(),name,sources:[url]});custom=normalize(custom.slice(-500));save();e.target.reset();render()};
 $('importButton').onclick=()=>$('import').click();
 $('import').onchange=async e=>{
