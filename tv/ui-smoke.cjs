@@ -7,6 +7,10 @@ const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://lo
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;try{
  browser=await chromium.launch({headless:true,channel:'msedge'});const page=await browser.newPage({viewport:{width:720,height:578}});const errors=[];
  await page.addInitScript(()=>{window.__commands=[];window.chrome=window.chrome||{};window.chrome.webview={postMessage:m=>window.__commands.push(m),addEventListener:(type,cb)=>{if(type==='message')window.__hostMessage=cb}}});
+ await page.route('https://example.com/a.png',route=>route.fulfill({
+  contentType:'image/png',
+  body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')
+ }));
  page.on('pageerror',e=>errors.push(String(e)));await page.goto('http://127.0.0.1:'+server.address().port);
  assert.equal(await page.locator('.channel').count(),16);assert.equal(await page.locator('.channel .logo').count(),16);assert.equal(await page.locator('.channel-copy:visible').count(),16);assert.equal(await page.locator('html').getAttribute('lang'),'en');assert.equal(await page.locator('#radio').textContent(),'Radio');assert.equal(await page.locator('.channel[aria-label="Aflam TV (7)"]').count(),1);assert.equal(await page.locator('.channel[aria-label="2M Maroc"]').count(),1);const tile=await page.locator('.channel').first().boundingBox();assert.ok(tile.width>=120&&tile.height<=46);
  await page.locator('#sizeWindow').click();await page.locator('#closeWindow').click();await page.locator('.brand').dispatchEvent('mousedown',{button:0});
@@ -29,14 +33,23 @@ const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://lo
  assert.equal(await page.locator('#radioDigits .seg-on').first().evaluate(e=>getComputedStyle(e).fill),'rgb(16, 56, 62)');
  assert.equal(await page.locator('#radioPlay').evaluate(e=>getComputedStyle(e).borderRadius),'6px');
  assert.equal(await page.locator('#radioDigits').evaluate(e=>getComputedStyle(e).transform),'none');
- await page.locator('#radioTheme').selectOption('vfd');
+ async function chooseDisplay(id){
+  await page.locator('#faceButton').click();
+  const menu=page.locator('#faceMenu');
+  assert.ok(await menu.isVisible());
+  await menu.locator('[data-id="'+id+'"]').click();
+  assert.ok(await menu.isHidden());
+  assert.equal(await page.locator('#radioDisplay').getAttribute('data-theme'),id);
+ }
+ for(const id of ['home','drive','studio','night']) await chooseDisplay(id);
+ await chooseDisplay('vfd');
  assert.equal(await page.locator('#radioDisplay').getAttribute('data-theme'),'vfd');
  assert.equal(await page.locator('#radioDigits .seg-on').first().evaluate(e=>getComputedStyle(e).fill),'rgb(166, 220, 255)');
- await page.locator('#radioTheme').selectOption('green');
+ await chooseDisplay('green');
  assert.equal(await page.locator('#radioDisplay').getAttribute('data-theme'),'green');
- await page.locator('#radioTheme').selectOption('white');
+ await chooseDisplay('white');
  assert.equal(await page.locator('#radioDisplay').getAttribute('data-theme'),'white');
- await page.locator('#radioTheme').selectOption('cyan');
+ await chooseDisplay('cyan');
  await page.evaluate(()=>window.__hostMessage({data:{kind:'radio-weather',weather:{temp:19.2,code:2,day:true,fetched:Date.now()/1000,city:'Test city'}}}));
  assert.equal(await page.locator('#lcdTemp').textContent(),'19°C');
  assert.equal(await page.locator('#lcdWeatherText').textContent(),'Partly cloudy');
@@ -58,9 +71,9 @@ const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://lo
  await page.evaluate(()=>radioStation(radios.find(r=>r.name==='Saad Al-Ghamdi')));
  assert.equal(await page.locator('#radioDigits').textContent(),'Saad Al-Ghamdi');
  assert.equal(await page.locator('#radioDisplay').getAttribute('data-station-type'),'online');
- await page.locator('#radioTheme').selectOption('vfd');
+ await chooseDisplay('vfd');
  assert.equal(await page.evaluate(()=>localStorage.getItem('pebbly-radio-theme-v7')),'vfd');
- await page.locator('#radioTheme').selectOption('cyan');
+ await chooseDisplay('cyan');
 
 
  await page.locator('#iptv').click();await page.locator('[name=name]').fill('قناة تجريبية');await page.locator('[name=url]').fill('https://example.com/live.m3u8');await page.locator('button[type=submit]').click();assert.equal(await page.locator('.channel').count(),1);
