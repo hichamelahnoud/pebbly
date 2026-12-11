@@ -454,4 +454,126 @@ body[data-mode="radio"] .channel.selected{background:linear-gradient(100deg,#253
 </form>
 </main><aside class="guide"><div class="guide-head">Channels <span id="channelCount">0</span></div><div class="channels" id="channels"></div></aside></div>
 <div class="resize-grip" id="resizeGrip" title="Drag to resize"></div><script src="hls.min.js"></script><script src="tv-data.js"></script><script src="tv.js"></script>
+<style>
+body{background:linear-gradient(155deg,#252a31,#0b0e12 42%,#161a20)!important;box-shadow:inset 0 1px 1px #ffffff42,inset 0 -3px 5px #0009}
+.brand:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 10px 2px 0;background:#72ceff;box-shadow:0 0 9px #139aff}
+#radioStage .radio-card,.guide,#desk{background:repeating-linear-gradient(0deg,#ffffff03 0 1px,transparent 1px 3px),linear-gradient(158deg,#272d35,#101318 24%,#090b0e 77%,#20252a)!important;box-shadow:inset 0 1px #ffffff30,inset 0 -2px #000,0 3px 6px #0008}
+#radioDisplay,.deskFace{filter:brightness(var(--light,1));box-shadow:inset 0 4px 12px #0007,inset 0 0 24px #00223038,0 1px 1px #ffffff50,0 -2px 3px #000}
+#radioDisplay:after,.deskFace:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(118deg,#fff2,transparent 22%,#fff1 43%,transparent 43.3%),repeating-linear-gradient(0deg,#00142509 0 1px,transparent 1px 3px)}
+.fm-controls button,#consoleKey,#pin,#sleepKey,#desk button,.tab.active{background:linear-gradient(#294768,#102239 55%,#132c49)!important;color:#d6f1ff;border:1px solid #4475a5;border-radius:8px;box-shadow:inset 0 1px #ffffff40,0 2px 0 #030509,0 0 0 2px #03080d;text-shadow:0 0 6px #57baff;cursor:pointer}
+.fm-controls button:active,#consoleKey:active,#pin:active,#desk button:active{transform:translateY(2px);box-shadow:inset 0 2px 5px #000}
+#consoleKey,#pin,#sleepKey,#desk button{font:600 12px 'Segoe UI',sans-serif;padding:4px 9px;margin-right:7px}
+#pin[aria-pressed=true],#sleepKey{color:#ffd991}
+#consoleKey{font-family:monospace;letter-spacing:1px}
+#stars{color:#ffdc96;background:none;border:none;font:inherit;cursor:pointer}
+#desk{padding:16px;border:1px solid #485664;border-radius:18px;color:#e0eaf6;width:min(490px,94vw);font:13px 'Segoe UI',sans-serif}
+#desk::backdrop{background:#03070cb3}
+#desk header,#desk footer,.wxLine{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#desk header{font:bold 11px monospace;letter-spacing:2px}
+.deskFace{position:relative;overflow:hidden;margin:14px 0;padding:18px;background:radial-gradient(ellipse at center,#102f3b,#05171e);color:#88efff;text-shadow:0 0 9px #44dcff66;font:600 14px monospace;border:4px solid #050709;border-radius:10px}
+#bigClock{font:600 clamp(38px,12vw,76px)/1.35 monospace;letter-spacing:-.06em;text-align:center}
+#bigWeather{font-size:23px;display:flex;align-items:center;gap:8px}
+#bigWeather svg{width:38px;height:38px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round}
+.wxLine{border-top:1px solid #72d7ee44;padding:12px 0}
+#cityName,#deskStation{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#desk select{background:#161f2b;color:white;border:1px solid #435166;padding:5px;border-radius:6px}
+#desk input{width:100px;vertical-align:middle;accent-color:#52baff}
+#desk footer{margin-top:12px;color:#b7cbdb;font-size:12px}
+@media(max-width:510px){#consoleKey,#pin,#sleepKey{padding:4px;font-size:10px;margin-right:2px}.brand{font-size:12px}}
+</style>
+<dialog id="desk">
+<header>PEBBLY • DESK CLOCK <button id="dismissDesk">Close</button></header>
+<section class="deskFace">
+<div id="deskDate"></div><div id="bigClock"></div>
+<div class="wxLine"><span id="bigWeather"><svg viewBox="0 0 24 24"><path id="wxPath"/></svg><span id="wxTemp"></span></span><span id="wxCondition"></span></div>
+<div class="wxLine"><span id="cityName"></span><span id="wxUpdate"></span></div>
+<div id="deskStation"></div>
+</section>
+<footer><label>Backlight <input type="range" id="lightLevel" min="45" max="110" value="100"></label>
+<label>Sleep <select id="sleepTime"><option value="0">Off</option><option>15 min</option><option>30 min</option><option>45 min</option><option>60 min</option><option>90 min</option></select></label></footer>
+<footer><span id="remaining"></span><button id="cancelSleep">Cancel timer</button></footer>
+<footer>F2 · Desk clock &nbsp; / · Search &nbsp; Alt + ↑ ↓ · Tune</footer>
+</dialog>
+<script>
+(()=>{
+ const actions=document.querySelector('.window-actions');
+ actions.insertAdjacentHTML('afterbegin','<button id="sleepKey" hidden></button><button id="pin" title="Save current channel" aria-label="Save current channel">☆</button><button id="consoleKey" title="Desk clock, weather and sleep timer"></button>');
+ const guide=document.querySelector('.guide-head');
+ guide.firstChild.textContent='';
+ guide.insertAdjacentHTML('afterbegin','<button id="stars">☆ Favorites</button>');
+ const read=(key,def)=>{try{return JSON.parse(localStorage.getItem('desk.'+key))??def}catch{return def}};
+ function saveSetting(key,value){try{localStorage.setItem('desk.'+key,JSON.stringify(value))}catch{}}
+ const favorites=new Set(read('favorites',[])),keyFor=c=>JSON.stringify([mode,c.id||c.name,mode==='iptv'?c.sources[0]:'']);
+ let only=false,previousMode=mode,until=0;
+ function filterGuide(){
+  if(previousMode!==mode){previousMode=mode;only=false}
+  const saved=active&&favorites.has(keyFor(active));
+  $('pin').disabled=!active;$('pin').textContent=saved?'★':'☆';
+  $('pin').title=!active?'Select a channel first':saved?'Remove from favorites':'Save current channel';
+  $('pin').setAttribute('aria-label',$('pin').title);$('pin').setAttribute('aria-pressed',String(!!saved));
+  $('stars').textContent=only?'★ Show all':'☆ Favorites';
+  let count=0;
+  for(const row of $('channels').querySelectorAll('.channel')){
+   const item=list()[Number(row.querySelector('.channel-num').textContent)-1];
+   const starred=item&&favorites.has(keyFor(item));
+   row.parentElement.style.display=only&&!starred?'none':'';
+   if(!only||starred)count++;
+   row.querySelector('.channel-num').style.color=starred?'#ffd078':'';
+  }
+  $('channelCount').textContent=count;
+  $('stars').title=only&&!count?'No matching favorites. Click to see all channels.':'Filter favorites';
+ }
+ new MutationObserver(filterGuide).observe($('channels'),{childList:true});
+ $('pin').onclick=()=>{if(!active)return;const id=keyFor(active);if(favorites.has(id))favorites.delete(id);else favorites.add(id);saveSetting('favorites',[...favorites]);filterGuide()};
+ $('stars').onclick=()=>{only=!only;filterGuide();$('channels').scrollTop=0};
+ filterGuide();
+ const light=$('lightLevel');
+ light.value=read('light',100);
+ light.oninput=()=>{document.body.style.setProperty('--light',light.value/100);saveSetting('light',light.value)};
+ light.oninput();
+ radioVol=Math.max(0,Math.min(1,read('volume',radioVol)));applyRadioVolume();
+ $('radioVolume').addEventListener('input',()=>saveSetting('volume',radioVol));
+ function update(){
+  if(mode!=="radio"&&!document.hidden&&Date.now()-lastWeatherRequest>=60000){showRadioWeather();requestRadioWeather()}
+  const now=new Date(),time=now.toTimeString().slice(0,8);
+  $('consoleKey').textContent=time.slice(0,5)+' · '+$('lcdTemp').textContent;
+  if(until&&Date.now()>=until){until=0;$('sleepTime').value='0';$('stop').click();say('Sleep timer finished')}
+  const left=Math.ceil((until-Date.now())/1000);
+  $('sleepKey').hidden=!until;
+  if(until)$('sleepKey').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+  if(!$('desk').open)return;
+  $('remaining').textContent=until?'Stops in '+$('sleepKey').textContent:'Sleep timer off';
+  $('cancelSleep').hidden=!until;
+  $('deskDate').textContent=now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).toUpperCase();
+  $('bigClock').textContent=time;
+  $('wxTemp').textContent=$('lcdTemp').textContent;
+  $('wxPath').setAttribute('d',$('lcdWeatherIcon').getAttribute('d')||'');
+  $('wxCondition').textContent=$('lcdWeatherText').textContent;
+  const fresh=radioWeather&&Number.isFinite(radioWeather.temp)&&Date.now()/1000-radioWeather.fetched<3600&&Date.now()/1000-radioWeather.fetched>=-60;
+  $('cityName').textContent=fresh?radioWeather.city||'Local weather':'Waiting for Pebbly weather';
+  $('wxUpdate').textContent=fresh?'Updated '+new Date(radioWeather.fetched*1000).toTimeString().slice(0,5):'';
+  $('deskStation').textContent=mode.toUpperCase()+'  /  '+(active?.name||'Standby');
+ }
+ $('sleepTime').onchange=()=>{const mins=parseInt($('sleepTime').value);until=mins?Date.now()+mins*60000:0;update()};
+ $('cancelSleep').onclick=()=>{$('sleepTime').value='0';$('sleepTime').onchange()};
+ function openDesk(){requestRadioWeather();showRadioWeather();$('desk').showModal();update()}
+ $('consoleKey').onclick=$('sleepKey').onclick=openDesk;
+ $('dismissDesk').onclick=()=>$('desk').close();
+ $('lcdWeather').style.cursor='pointer';$('lcdWeather').onclick=openDesk;
+ document.addEventListener('keydown',e=>{
+  if($('desk').open){e.stopImmediatePropagation();if(e.key==='Escape'||e.key==='F2')$('desk').close();return}
+  if(e.target.matches('input,textarea,select'))return;
+  if(e.key==='F2'){e.preventDefault();openDesk()}
+  if(e.key==='/'){e.preventDefault();$('search').focus()}
+  if(e.altKey&&['ArrowUp','ArrowDown'].includes(e.key)){
+   e.preventDefault();const rows=[...$('channels').querySelectorAll('.channel')].filter(r=>r.parentElement.style.display!=='none');
+   if(!rows.length)return;
+   const i=rows.findIndex(r=>r.classList.contains('selected')),d=e.key==='ArrowDown'?1:-1;
+   rows[i<0?(d>0?0:rows.length-1):(i+d+rows.length)%rows.length].click();
+   $('channels').querySelector('.selected')?.scrollIntoView({block:'nearest'});
+  }
+ },true);
+ showRadioWeather();update();setInterval(update,1000);
+})();
+</script>
 </body></html>
