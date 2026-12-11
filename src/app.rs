@@ -4064,6 +4064,24 @@ impl App {
         if changed { self.refresh() } else { Ok(()) }
     }
 
+    // Share only the existing weather summary with the local TV companion.
+    // No location coordinates, additional requests or notification content.
+    fn radio_weather_snapshot(&self) -> std::path::PathBuf {
+        let path = settings::settings_path().with_file_name("radio-weather.json");
+        let weather = self.weather.as_ref()
+            .filter(|w| crate::activities::weather::shows_now(w.fetched_utc, unix_now()))
+            .filter(|_| crate::activities::weather_worker::place().is_some())
+            .map(|w| serde_json::json!({
+                "temp": w.temp, "code": w.code, "day": w.is_day,
+                "fetched": w.fetched_utc,
+                "city": crate::activities::weather_worker::place().map(|p| p.name).unwrap_or_default()
+            }));
+        let message = serde_json::json!({"kind": "radio-weather", "weather": weather});
+        if let Some(dir) = path.parent() { let _ = std::fs::create_dir_all(dir); }
+        let _ = std::fs::write(&path, message.to_string());
+        path
+    }
+
     fn toggle_tv(&mut self) -> Result<()> {
         if self.tv_child.as_mut().is_some_and(|c| c.try_wait().ok().flatten().is_none()) {
             self.stop_tv();
@@ -4074,7 +4092,9 @@ impl App {
         let pill = self.pill_screen();
         if let Ok(exe) = std::env::current_exe() {
             let host = exe.with_file_name("pebbly-tv.exe");
+            let weather_path = self.radio_weather_snapshot();
             match std::process::Command::new(host)
+                .env("PEBBLY_RADIO_WEATHER_FILE", weather_path)
                 .args([std::process::id().to_string(), (pill.x + pill.w / 2).to_string(), pill.y.to_string(),
                     (self.ui.pill_window.input.0 as isize).to_string()]).spawn() {
                 Ok(child) => self.tv_child = Some(child),
@@ -4395,6 +4415,7 @@ impl App {
             UiEvent::Update => self.take_update(),
             UiEvent::Weather => {
                 self.weather = self.weather_mailbox.lock().ok().and_then(|w| w.clone());
+                if self.tv_child.is_some() { self.radio_weather_snapshot(); }
                 let ahead = self.weather.as_ref().and_then(|w| rain_ahead(&w.minutely, unix_now()));
                 if let Some(r) = self.rain_watch.update(ahead) {
                     log(&format!("weather: {} in {} min", if r.snow { "snow" } else { "rain" }, r.minutes));
