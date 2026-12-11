@@ -27,7 +27,9 @@ const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://lo
 
  for(const size of [{width:900,height:580},{width:720,height:578}]){
   await page.setViewportSize(size);
-  await page.waitForFunction(()=>{const s=document.querySelector('#radioStage').getBoundingClientRect(),c=document.querySelector('.fm-controls').getBoundingClientRect();return c.bottom<=s.bottom+1});
+  const bounds=await page.evaluate(()=>{const rect=id=>{const r=document.querySelector(id).getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height}};return {stage:rect('#radioStage'),controls:rect('.fm-controls'),display:rect('.fm-display'),spectrum:rect('#radioWave'),program:rect('.fm-program')}});
+  assert.ok(bounds.controls.bottom<=bounds.stage.bottom+1,JSON.stringify({size,...bounds}));
+  assert.ok(bounds.spectrum.height>=20&&bounds.spectrum.bottom<=bounds.display.bottom+1&&bounds.display.bottom<=bounds.program.top+1,JSON.stringify({size,...bounds}));
   const digits=await page.locator('#radioDigits').boundingBox();assert.ok(digits.height>=61);
  }
 
