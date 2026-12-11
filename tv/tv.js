@@ -133,8 +133,8 @@ function paintSpectrum(live=false){
  if(live)radioAnalyser.getFloatFrequencyData(radioBins);
  const hzPerBin=live?radioContext.sampleRate/radioAnalyser.fftSize:1;
  const limit=live?Math.min(14000,radioContext.sampleRate/2):14000;
- const grad=ctx.createLinearGradient(0,0,w,0);grad.addColorStop(0,'#40d789');grad.addColorStop(.55,'#4adfc4');grad.addColorStop(1,'#50c7e6');
- ctx.strokeStyle='#b5d7dc12';ctx.lineWidth=1;
+ const grad=ctx.createLinearGradient(0,0,w,0);grad.addColorStop(0,'#659fdf');grad.addColorStop(.55,'#8dd4ff');grad.addColorStop(1,'#b0e3ff');
+ ctx.strokeStyle='#8fbfe31c';ctx.lineWidth=1;
  for(const y of [h*.25,h*.5,h*.75]){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
  for(let i=0;i<cols;i++){
   let level=0;
@@ -145,9 +145,9 @@ function paintSpectrum(live=false){
    level=Math.pow(Math.max(0,Math.min(1,(db+85)/73)),1.35);
   }
   const height=Math.max(2,level*(h-9));const x=i*step+2,bw=Math.max(1,step-4);
-  ctx.fillStyle=grad;ctx.globalAlpha=live&&level>.015?.91:.16;ctx.fillRect(x,h-height,bw,height);
+  ctx.fillStyle=grad;ctx.globalAlpha=live&&level>.015?.91:.16;for(let y=h-2;y>=h-height;y-=4)ctx.fillRect(x,y-2,bw,2);
   spectrumPeaks[i]=live?Math.max(level,spectrumPeaks[i]-.025):0;
-  if(live&&spectrumPeaks[i]>.03){ctx.globalAlpha=.72;ctx.fillStyle='#c2f3e5';ctx.fillRect(x,h-2-spectrumPeaks[i]*(h-9),bw,1.5)}
+  if(live&&spectrumPeaks[i]>.03){ctx.globalAlpha=.72;ctx.fillStyle='#d4edff';ctx.fillRect(x,h-2-spectrumPeaks[i]*(h-9),bw,1.5)}
  }
  ctx.globalAlpha=1;
 }
