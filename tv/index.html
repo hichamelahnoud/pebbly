@@ -578,7 +578,6 @@ body{background:linear-gradient(155deg,#252a31,#0b0e12 42%,#161a20)!important;bo
 </script>
 <style>
 #radioStage{--led:#80ccff}
-#radioStage[data-face=home]{--led:#ffd494}
 #radioStage[data-face=drive]{--led:#58f8df}
 #radioStage .fm-controls{gap:8px;padding:8px 3px 3px;border-top:1px solid #ffffff1a}
 #radioStage .fm-controls button,#radioStage .bank button{
@@ -593,7 +592,7 @@ body{background:linear-gradient(155deg,#252a31,#0b0e12 42%,#161a20)!important;bo
 #radioStage .fm-control-divider{display:none}
 #radioStage #radioVolume{flex:0 1 116px;min-width:32px}
 #radioStage #radioVolumeText,#radioStage .fm-brand{color:var(--led)}
-#radioStage #dial{width:44px;height:44px;border-radius:50%;position:relative;touch-action:none;cursor:ns-resize;
+#radioStage #dial{width:44px;height:44px;border-radius:50%;position:relative;touch-action:none;cursor:grab;
  background:radial-gradient(circle,#0000 54%,#0008 61%,#0000 64%),conic-gradient(#24272c,#747b83,#202228,#484e55,#131519,#878e97,#24272c)!important;
  box-shadow:0 0 0 2px #060708,0 0 0 3px var(--led),0 5px 7px #000}
 #dial:before{content:'';position:absolute;inset:5px;border-radius:50%;background:linear-gradient(145deg,#484e53,#141619 70%);box-shadow:inset 0 1px #fff4}
@@ -604,9 +603,7 @@ body{background:linear-gradient(155deg,#252a31,#0b0e12 42%,#161a20)!important;bo
 #radioStage .bank button{width:auto;flex:1;height:27px;font:bold 13px monospace}
 #radioStage .bank button.lit{border-bottom:2px solid var(--led);color:white}
 #radioStage[data-face=drive] .radio-card{grid-template-rows:auto minmax(0,1fr) auto auto auto;background:linear-gradient(165deg,#34383d,#131416 23%,#07080a 65%,#212327)!important}
-#radioStage[data-face=home] .radio-card{background:repeating-linear-gradient(0deg,#ffffff06 0 1px,#0001 1px 2px),linear-gradient(120deg,#413c36,#201e1b 45%,#34302a)!important;border-inline:7px solid #503525}
-#radioDisplay:is([data-theme=home],[data-theme=drive]){border:6px solid #090908;background:var(--lcd-bg)!important;color:var(--lcd-ink);border-radius:8px;box-shadow:inset 0 5px 13px #000,0 1px 1px #ffffff50,0 -2px 2px #000;grid-template-columns:minmax(0,1fr) minmax(150px,32%);grid-template-rows:auto minmax(0,1fr) auto;gap:9px 14px}
-#radioDisplay[data-theme=home]{--lcd-ink:#ffdfa0;--lcd-muted:#d9b980;--lcd-rule:#d9b98050;--lcd-spectrum:#f2b76a;--lcd-grid:#ffc57820;--lcd-ghost:#91632a;--lcd-bg:radial-gradient(ellipse at top,#362715,#120e09 76%);grid-template-areas:"station station" "scale scale" "tune extra"}
+#radioDisplay:is([data-theme=home],[data-theme=studio],[data-theme=night],[data-theme=drive]){border:6px solid #090908;background:var(--lcd-bg)!important;color:var(--lcd-ink);border-radius:8px;box-shadow:inset 0 5px 13px #000,0 1px 1px #ffffff50,0 -2px 2px #000;grid-template-columns:minmax(0,1fr) minmax(150px,32%);grid-template-rows:auto minmax(0,1fr) auto;gap:9px 14px}
 #radioDisplay[data-theme=drive]{--lcd-ink:#71ffe3;--lcd-muted:#78c6c1;--lcd-rule:#6affda42;--lcd-spectrum:#50ffdf;--lcd-grid:#38fdd320;--lcd-ghost:#2fa999;--lcd-bg:linear-gradient(165deg,#122d32,#030c0e 65%);grid-template-areas:"station extra" "tune extra" "wave wave";grid-template-rows:auto 1fr minmax(54px,1fr);text-shadow:0 0 7px #3affdf57}
 #radioStage[data-face] .lcd-station{grid-area:station;min-width:0}
 #radioStage[data-face] .fm-display-line{grid-area:tune;min-width:0}
@@ -615,29 +612,19 @@ body{background:linear-gradient(155deg,#252a31,#0b0e12 42%,#161a20)!important;bo
 #radioStage[data-face] .fm-digits{height:clamp(40px,12cqh,80px);min-width:0}
 #radioStage[data-face] .fm-digits svg{max-height:100%}
 #radioStage[data-face] .radio-name{font-size:clamp(16px,3cqw,29px)}
-#radioStage[data-face=home] .radio-name{font-family:Georgia,serif;font-weight:400;letter-spacing:.02em}
-#radioStage[data-face=home] .fm-spectrum,#radioStage[data-face=drive] .fm-scale{display:none}
 #radioStage[data-face=drive] .fm-spectrum{grid-area:wave}
 #radioStage[data-face=drive] #lcdTime{font-size:clamp(22px,5cqw,44px);letter-spacing:-.06em}
 #radioStage[data-face=drive] .lcd-calendar{flex-direction:column;order:-1}
-#radioStage[data-face=home] .fm-scale{display:block;grid-area:scale;position:relative;height:auto;align-self:stretch;margin:0;padding:0 14px;min-height:62px;cursor:crosshair;background:linear-gradient(#251606,#704219 7%,#38200c 28%,#261607 70%,#563210 98%);box-shadow:inset 0 0 12px #000;border:1px solid #93612f}
-#radioStage[data-face=home] .fm-ticks{position:absolute;inset:14% 14px 36%;height:auto;background:repeating-linear-gradient(90deg,#ffe1a4 0 1px,transparent 1px 4.87805%) top/100% 100% no-repeat,repeating-linear-gradient(90deg,#efc285 0 1px,transparent 1px .97561%) top/100% 43% no-repeat;border-top:1px solid #ffde95}
-#radioStage[data-face=home] .fm-labels{position:absolute;inset:70% 14px auto;font:600 clamp(10px,1.8cqw,18px) Georgia,serif;color:#ffeabc;text-shadow:0 0 5px #ffb545}
-#radioStage[data-face=home] .pointerTrack{position:absolute;inset:0 14px;z-index:2}
-#radioStage[data-face=home] #fmNeedle{height:100%;top:0;background:#ff5737;box-shadow:0 0 5px red,3px 2px 2px #0009;width:3px}
-#radioStage[data-face=home] #fmNeedle:before{content:'';position:absolute;left:-5px;border:6px solid transparent;border-top:10px solid #ff6248}
 #radioStage[data-face] .lcd-name-display{font-size:clamp(14px,2.5cqw,25px);overflow:hidden;text-overflow:ellipsis}
 @container (max-width:560px){
  #radioStage .fm-controls button{width:30px}
  #radioStage .fm-brand b,#radioStage[data-face] #lcdDate,#radioStage[data-face] #lcdWeatherText,#radioStage[data-face] .lcd-listening span,#radioStage[data-face] .fm-tune{display:none}
- #radioStage #radioDisplay:is([data-theme=home],[data-theme=drive]){grid-template-columns:minmax(0,1fr) 95px;column-gap:6px}
+ #radioStage #radioDisplay:is([data-theme=home],[data-theme=studio],[data-theme=night],[data-theme=drive]){grid-template-columns:minmax(0,1fr) 95px;column-gap:6px}
 }
 </style>
 <script>
 (()=>{
  const stage=$('radioStage'),theme=$('radioTheme'),controls=stage.querySelector('.fm-controls');
- const scale=stage.querySelector('.fm-scale'),track=document.createElement('div');
- track.className='pointerTrack';scale.append(track);track.append($('fmNeedle'));
  const bank=document.createElement('div');bank.className='bank';controls.before(bank);
  let slots=[];
  try{slots=JSON.parse(localStorage.getItem('deck.slots'))||[]}catch{}
@@ -660,38 +647,88 @@ body{background:linear-gradient(155deg,#252a31,#0b0e12 42%,#161a20)!important;bo
  }
  new MutationObserver(refreshBank).observe($('radioName'),{childList:true});
  refreshBank();
- for(const [id,label] of [['home','Home Hi-Fi'],['drive','Car Stereo']]){
+ for(const [id,label] of [['home','Micro Hi-Fi'],['studio','Studio RX'],['night','Clock Radio'],['drive','Car Stereo']]){
   radioThemes.push(id);theme.add(new Option(label,id))
  }
  function face(){
-  if(['home','drive'].includes(theme.value))stage.dataset.face=theme.value;else delete stage.dataset.face;
-  scale.title=theme.value==='home'?'Click to tune the nearest listed FM station':'';
+  if(['home','drive','studio','night'].includes(theme.value))stage.dataset.face=theme.value;else delete stage.dataset.face;
   requestAnimationFrame(()=>{resizeRadioSpectrum();if(!radioRAF)paintSpectrum(false)})
  }
  theme.addEventListener('change',face);
  let saved;try{saved=localStorage.getItem('pebbly-radio-theme-v7')}catch{}
- if(['home','drive'].includes(saved))applyRadioTheme(saved,false);
+ if(['home','drive','studio','night'].includes(saved))applyRadioTheme(saved,false);
  face();
- scale.onclick=e=>{
-  if(stage.dataset.face!=='home')return;
-  const rect=track.getBoundingClientRect(),target=87.5+20.5*(e.clientX-rect.left)/rect.width;
-  let best=null,dist=Infinity;
-  for(const r of radios){const match=r.name.match(/ - ([\d.]+)\s*FM$/i);if(match&&Math.abs(+match[1]-target)<dist){best=r;dist=Math.abs(+match[1]-target)}}
-  if(best)play(best)
- };
  $('radioPrevious').querySelector('path').setAttribute('d','M4 5v14M20 5l-8 7 8 7zM12 5l-8 7 8 7z');
  $('radioForward').querySelector('path').setAttribute('d','M20 5v14M4 5l8 7-8 7zM12 5l8 7-8 7z');
  controls.append($('radioPlay'));controls.insertBefore($('radioPlay'),$('radioForward'));
  const dial=document.createElement('button');dial.id='dial';dial.title='Volume • drag vertically or scroll • click to mute';dial.setAttribute('aria-label',dial.title);controls.append(dial);
- function sync(){dial.style.setProperty('--angle',(radioVol*280-140)+'deg');dial.setAttribute('aria-pressed',String(radioMuted))}
+ dial.append(document.createElement("i"));function sync(){dial.style.setProperty("--sweep",radioVol*280+"deg");dial.style.setProperty('--angle',(radioVol*280-140)+'deg');dial.setAttribute('aria-pressed',String(radioMuted))}
  function adjust(value){$('radioVolume').value=Math.min(1,Math.max(0,value));$('radioVolume').dispatchEvent(new Event('input'));sync()}
  $('radioVolume').addEventListener('input',sync);$('radioMute').addEventListener('click',sync);sync();
- let y,start,moved=false;
- dial.onpointerdown=e=>{dial.setPointerCapture(e.pointerId);y=e.clientY;start=radioVol;moved=false};
- dial.onpointermove=e=>{if(dial.hasPointerCapture(e.pointerId)&&Math.abs(y-e.clientY)>2){moved=true;adjust(start+(y-e.clientY)/150)}};
- dial.onclick=e=>{if(!moved||!e.detail)$('radioMute').click()};
- dial.onwheel=e=>{e.preventDefault();adjust(radioVol-Math.sign(e.deltaY)*.03)};
- dial.onkeydown=e=>{if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();adjust(radioVol+(e.key==='ArrowUp'?.03:-.03))}};
+ const picker=document.createElement('button'),menu=document.createElement('dialog');
+ picker.id='faceButton';picker.setAttribute('aria-haspopup','dialog');picker.setAttribute('aria-expanded','false');
+ menu.id='faceMenu';menu.setAttribute('aria-label','Receiver display');
+ const label=theme.closest('label');label.before(picker);label.hidden=true;document.body.append(menu);
+ const choices=[
+ ['home','Micro Hi-Fi','Silver • VFD','#6bcaff'],['drive','Car Stereo','6 presets','#55e6cf'],
+ ['studio','Studio RX','Wide spectrum','#ff795e'],['night','Clock Radio','Time & weather','#ddaaff'],
+ ['cyan','Cyan LCD','Classic','#84dce0'],['vfd','Blue VFD','Classic','#95caff'],
+ ['green','Green LCD','Classic','#ace488'],['white','Silver LCD','Classic','#d2d9de']];
+ menu.innerHTML='<header>DISPLAY MODE <button aria-label="Close">×</button></header><div></div>';
+ const grid=menu.lastElementChild;
+ for(const [id,name,hint,color] of choices){
+  const b=document.createElement('button');b.dataset.id=id;b.style.setProperty('--chip',color);
+  b.innerHTML='<i></i><span>'+name+'<small>'+hint+'</small></span>';
+  b.onclick=()=>{theme.value=id;theme.dispatchEvent(new Event('change'));menu.close()};
+  grid.append(b)
+ }
+ function selection(){
+  const selected=choices.find(c=>c[0]===theme.value)||choices[4];
+  picker.innerHTML='<i></i>'+selected[1]+'<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>';
+  picker.style.setProperty('--chip',selected[3]);
+  for(const b of grid.children)b.setAttribute('aria-pressed',String(b.dataset.id===selected[0]))
+ }
+ selection();theme.addEventListener('change',selection);
+ function position(){
+  const r=picker.getBoundingClientRect();
+  menu.style.left=Math.max(6,Math.min(innerWidth-menu.offsetWidth-6,r.right-menu.offsetWidth))+'px';
+  menu.style.top=Math.max(6,Math.min(innerHeight-menu.offsetHeight-6,r.bottom+8))+'px'
+ }
+ picker.onclick=()=>{menu.showModal();position();picker.setAttribute('aria-expanded','true');grid.querySelector('[aria-pressed=true]').focus({preventScroll:true})};
+ menu.querySelector('button').onclick=()=>menu.close();
+ menu.onclick=e=>{if(e.target===menu&& !menu.matches(':hover'))menu.close()};
+ menu.addEventListener('pointerdown',e=>{const r=menu.getBoundingClientRect();if(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom)menu.close()});
+ menu.onclose=()=>picker.setAttribute('aria-expanded','false');
+ window.addEventListener('resize',()=>{if(menu.open)position()});
+ window.addEventListener('keydown',e=>{
+  if(!menu.open)return;
+  e.stopImmediatePropagation();
+  if(e.key==='Escape'){e.preventDefault();menu.close();return}
+  const step={ArrowUp:-2,ArrowDown:2,ArrowLeft:-1,ArrowRight:1}[e.key];
+  if(step){e.preventDefault();grid.children[([...grid.children].indexOf(document.activeElement)+step+8)%8].focus()}
+ },true);
+ let drag=null,suppress=false;
+ dial.removeAttribute('title');
+ dial.onpointerdown=e=>{
+  if(e.button!==0||drag)return;
+  dial.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,value:radioVol};suppress=false;
+  document.documentElement.classList.add('turning')
+ };
+ dial.onpointermove=e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const dx=e.clientX-drag.x,dy=drag.y-e.clientY;
+  if(!suppress&&Math.hypot(dx,dy)<3)return;
+  suppress=true;
+  const motion=Math.abs(dx)>Math.abs(dy)?dx:dy;
+  drag.value=Math.max(0,Math.min(1,drag.value+motion/(e.shiftKey?720:245)));
+  drag.x=e.clientX;drag.y=e.clientY;adjust(drag.value)
+ };
+ function release(){drag=null;document.documentElement.classList.remove('turning')}
+ dial.onlostpointercapture=release;dial.onpointercancel=release;dial.onpointerup=release;
+ window.addEventListener('blur',release);
+ dial.onclick=e=>{if(!suppress||!e.detail)$('radioMute').click()};
+ dial.onwheel=e=>{e.preventDefault();adjust(radioVol-Math.sign(e.deltaY)*(e.shiftKey?.01:.02))};
+ dial.onkeydown=e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();adjust(radioVol+(['ArrowUp','ArrowRight'].includes(e.key)?.01:-.01))}};
 })();
 </script>
 <style>
@@ -702,13 +739,65 @@ body{background:linear-gradient(155deg,#252a31,#0b0e12 42%,#161a20)!important;bo
 #radioStage[data-face] .fm-program-icon svg{stroke:var(--led)}
 #radioStage[data-face] .lcd-broadcast-copy span{color:var(--led)}
 #radioStage[data-face] .lcd-extra>.lcd-listening{flex-direction:row}
-#radioStage[data-face=home] .lcd-calendar{flex-direction:row}
-#radioStage[data-face=home] .fm-labels span{font:inherit}
 #radioStage[data-face] .fm-controls #radioMute[aria-pressed=true]{color:#ff796b}
 @container(max-height:430px){
  #radioStage[data-face] .radio-card{gap:5px}
  #radioStage[data-face] .fm-controls{padding-top:4px}
  #radioStage[data-face=drive] #lcdTime{font-size:22px}
+}
+</style><style>
+#faceButton,#faceMenu button{font:600 12px "Segoe UI",sans-serif;display:flex;align-items:center;gap:8px;color:#edf5ff;border:1px solid #43505f;background:linear-gradient(#303945,#171d26);border-radius:6px;padding:5px 9px;box-shadow:inset 0 1px #fff1,0 2px 3px #0005}
+#faceButton i,#faceMenu i{width:15px;height:10px;border-radius:2px;background:linear-gradient(transparent 35%,var(--chip) 35% 50%,transparent 50%),#0c131c;border:1px solid var(--chip);box-shadow:0 0 6px color-mix(in srgb,var(--chip) 35%,transparent)}
+#faceMenu{position:fixed;margin:0;inset:auto;padding:12px;width:min(322px,96vw);max-height:90vh;background:linear-gradient(150deg,#222932,#10141c);border:1px solid #465261;border-radius:13px;box-shadow:0 15px 45px #000b;color:#abbccd}
+#faceMenu::backdrop{background:#0002}
+#faceMenu header{display:flex;align-items:center;justify-content:space-between;padding:0 2px 9px;font:bold 10px sans-serif;letter-spacing:2px}
+#faceMenu header button{font-size:17px;padding:0 6px}
+#faceMenu>div{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#faceMenu div button{text-align:left;background:#10151c;border-color:#303b47;padding:9px 7px}
+#faceMenu small{display:block;font:10px sans-serif;color:#9baabc;margin-top:3px}
+#faceMenu div button[aria-pressed=true],#faceMenu div button:hover{border-color:var(--chip);color:var(--chip);background:color-mix(in srgb,var(--chip) 10%,#121822)}
+#radioStage #dial{width:48px;height:48px;cursor:grab;margin:0 5px;box-shadow:0 0 0 1px #030508,0 0 0 3px #22262b,0 4px 6px #000;isolation:isolate;background:conic-gradient(#fafafa,#495058 16%,#a3afb9 32%,#353b43 50%,#dde5ec 70%,#444c55 85%,#fff)!important}
+#dial:before{inset:2px;background:repeating-radial-gradient(circle,#ffffff09 0 .5px,transparent .5px 1.5px),conic-gradient(#2f3337,#626971,#24282e,#34373e,#15181c,#5b6066,#2f3337)}
+#dial:after{top:4px;height:9px;border-radius:2px;transform-origin:50% 19px;transition:transform 85ms ease-out}
+#dial i{position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(from 220deg,var(--led) var(--sweep),#080a0d var(--sweep) 280deg,transparent 280deg);mask:radial-gradient(circle,transparent 64%,black 66%);pointer-events:none}
+#dial[aria-pressed=true] i{opacity:.14}
+html.turning,html.turning *{cursor:none!important;user-select:none!important}
+#radioStage[data-face=home]{--led:#8fd9ff}
+#radioStage[data-face=home] .radio-card{background:repeating-linear-gradient(#fff1 0 1px,transparent 1px 3px),linear-gradient(115deg,#8b959f,#e1e6eb 24%,#a7b1bf 60%,#e1e5eb 87%,#7f8994)!important;box-shadow:inset 0 1px 2px #fff,inset 0 -3px 5px #3f4751}
+#radioStage[data-face=home] .fm-brand,#radioStage[data-face=home] .fm-brand b{color:#202936;text-shadow:0 1px #fff8;font-style:italic}
+#radioStage[data-face=home] :is(.fm-controls,.fm-program){background:linear-gradient(#242b34,#10151b);border-radius:9px;padding:6px 10px;box-shadow:0 1px 1px white,inset 0 2px #05070a}
+#radioStage[data-face=home] .fm-controls button:not(#dial){border-radius:15px}
+#radioDisplay[data-theme=home]{--lcd-ink:#b4edff;--lcd-muted:#79caff;--lcd-rule:#679fff55;--lcd-spectrum:#52caff;--lcd-grid:#69baff28;--lcd-ghost:#418ccc;--lcd-bg:radial-gradient(ellipse at bottom,#102e62,#030914 80%);grid-template-areas:"station station" "tune wave" "extra extra";text-shadow:0 0 6px #309bff99}
+#radioStage[data-face] .fm-spectrum{grid-area:wave;min-width:0}
+#radioStage[data-face]:not([data-face=drive]) .fm-scale{display:none}
+#radioStage[data-face]:is([data-face=home],[data-face=studio]) .lcd-extra{flex-direction:row;align-items:center;justify-content:space-between;border:0;border-top:1px solid var(--lcd-rule);padding:5px 0 0}
+#radioStage[data-face]:is([data-face=home],[data-face=studio]) #lcdWeather{width:auto}
+#radioStage[data-face]:is([data-face=home],[data-face=studio]) .lcd-extra .lcd-listening{flex-direction:column}
+#radioStage[data-face=home] .fm-spectrum{border:1px solid #5faeff50;padding:5px;background:#081324}
+#radioStage[data-face=home] .fm-spectrum-title span:first-child{font-size:0}
+#radioStage[data-face=home] .fm-spectrum-title span:first-child:before{content:'SPECTRUM';font:10px monospace;color:#ffaf44}
+#radioStage[data-face=home] .fm-digits{filter:drop-shadow(0 0 4px #3c95ff99)}
+#radioStage[data-face=studio]{--led:#ff9475}
+#radioDisplay[data-theme=studio]{--lcd-ink:#ffaf88;--lcd-muted:#ff8a60;--lcd-rule:#ff824444;--lcd-spectrum:#ff6849;--lcd-grid:#ff84522a;--lcd-ghost:#ae4225;--lcd-bg:linear-gradient(#25151a,#0c0c12);grid-template-areas:"station tune" "wave wave" "extra extra";grid-template-columns:1.3fr 1fr}
+#radioStage[data-face=studio] .fm-digits{height:clamp(30px,8cqh,54px)}
+#radioStage[data-face=studio] .fm-spectrum{background:repeating-linear-gradient(90deg,#ff744719 0 1px,transparent 1px 5%);border-bottom:1px solid #ff785a}
+#radioStage[data-face=studio] .fm-spectrum:after{content:'55Hz        167        505        1.53k        4.62k        14k';font:10px monospace;text-align:justify;text-align-last:justify;color:#ff9674}
+#radioStage[data-face=night]{--led:#c4afff}
+#radioDisplay[data-theme=night]{--lcd-ink:#d7c4ff;--lcd-muted:#b8a3eb;--lcd-rule:#decaff40;--lcd-spectrum:#bda4ff;--lcd-grid:#bba5ff18;--lcd-ghost:#754a93;--lcd-bg:radial-gradient(ellipse at left,#281d49,#070815 75%);grid-template-areas:"extra station" "extra tune" "extra wave";grid-template-columns:43% 1fr;grid-template-rows:auto auto minmax(0,1fr)}
+#radioStage[data-face=night] .lcd-extra{border:0;border-right:1px solid var(--lcd-rule);padding:0 6px 0 0;gap:10px}
+#radioStage[data-face=night] #lcdTime{font:500 clamp(34px,10cqw,110px)/1 monospace;letter-spacing:-.09em;text-shadow:0 0 13px #9561fb88}
+#radioStage[data-face=night] .lcd-listening{order:3;justify-content:center}
+#radioStage[data-face=night] #lcdTemp{font-size:19px}
+#radioStage[data-face=night] #lcdWeather svg{height:32px;width:32px}
+#radioStage[data-face=night] .fm-digits{height:clamp(32px,9cqh,68px)}
+#radioStage[data-face]:is([data-face=night],[data-face=studio]) :is(.fm-tune,.lcd-preset){display:none}
+#radioStage[data-face]:is([data-face=night],[data-face=studio]) #radioName{font:600 clamp(14px,2.4cqw,23px)/1.1 sans-serif;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+@container(max-width:560px){
+ #radioStage[data-face=night] #radioDisplay{grid-template-columns:42% minmax(0,1fr)}
+ #radioStage[data-face=studio] #radioDisplay{grid-template-columns:1fr 1fr}
+ #radioStage[data-face=home] #radioDisplay{grid-template-columns:60% 1fr}
+ #radioStage[data-face=home] .fm-spectrum-title span:first-child{display:none}
+ #radioStage .fm-brand b{display:none}
 }
 </style>
 </body></html>
