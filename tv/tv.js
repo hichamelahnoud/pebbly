@@ -71,12 +71,83 @@ const key='pebbly-tv-channels-v1';
 const {validURL,normalize,parseM3U}=TVData;
 let custom=[];try{custom=normalize(JSON.parse(localStorage.getItem(key)||'[]'))}catch{}
 let mode='tnt',active=null,hls=null,timeout=null,generation=0,sourceIndex=0,streamState='idle',osdTimer=null,streamRate=0;
-const video=$('video'),audio=$('audio'),iframe=$('frame'),screen=$('screen');
-video.autoplay=true;audio.autoplay=true;
+const video=$('video'),plainAudio=$('audio'),analysisAudio=$('audioAnalysis'),iframe=$('frame'),screen=$('screen');
+let audio=plainAudio,radioContext=null,radioAnalyser=null,radioBins=null,radioRAF=0,radioLast=0,radioMuted=false,radioVol=1;
+video.autoplay=true;plainAudio.autoplay=true;analysisAudio.autoplay=true;
+const digitMap={'0':'abcdef','1':'bc','2':'abdeg','3':'abcdg','4':'bcfg','5':'acdfg','6':'acdefg','7':'abc','8':'abcdefg','9':'abcdfg','-':'g'};
+const digitShapes={a:'8,3 40,3 45,8 39,13 9,13 4,8',b:'43,10 48,15 48,40 43,45 38,40 38,16',c:'43,49 48,54 48,79 43,84 38,79 38,55',d:'8,81 39,81 45,86 40,91 8,91 3,86',e:'5,49 10,54 10,79 5,84 0,79 0,54',f:'5,10 10,15 10,40 5,45 0,40 0,15',g:'8,42 40,42 45,47 40,52 8,52 3,47'};
+function showDigits(value){
+ const root=$('radioDigits');root.replaceChildren();root.setAttribute('aria-label',value);
+ if(value==='WEB'){const t=document.createElement('span');t.className='fm-web';t.textContent='WEB';root.append(t);return}
+ const ns='http://www.w3.org/2000/svg';
+ for(const c of value){
+  const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',c==='.'?'0 0 13 94':'0 0 49 94');svg.setAttribute('aria-hidden','true');
+  if(c==='.'){svg.classList.add('digit-dot');const dot=document.createElementNS(ns,'circle');dot.setAttribute('cx','6.5');dot.setAttribute('cy','85');dot.setAttribute('r','5');dot.setAttribute('class','seg-on');svg.append(dot)}
+  else for(const [key,points] of Object.entries(digitShapes)){const polygon=document.createElementNS(ns,'polygon');polygon.setAttribute('points',points);polygon.setAttribute('class',(digitMap[c]||'').includes(key)?'seg-on':'seg-off');svg.append(polygon)}
+  root.append(svg)
+ }
+}
+function radioStation(ch,url){
+ const frequency=ch?.name.match(/^(.*?)\s+-\s+([0-9.]+\s*FM)$/i), f=frequency?parseFloat(frequency[2]):NaN;
+ const name=frequency?frequency[1]:(ch?.name||'Choose a station'),logo=$('radioLogo');
+ logo.hidden=!ch;
+ if(ch){logo.onerror=()=>{logo.onerror=null;logo.src=fallbackLogo(ch.name)};logo.src=ch.logo||fallbackLogo(ch.name);logo.alt=ch.name}
+ $('radioName').textContent=name;$('radioGroup').textContent=ch?.group||'Internet radio';
+ $('radioFrequency').textContent=frequency?frequency[2]:'—';
+ $('radioBand').textContent=ch&&!frequency?'IP':'FM';$('radioUnit').textContent=ch&&!frequency?'':'MHz';
+ showDigits(frequency?f.toFixed(1):ch?'WEB':'--.-');
+ $('fmNeedle').style.display=Number.isFinite(f)?'block':'none';$('fmNeedle').style.left=Number.isFinite(f)?Math.max(0,Math.min(100,(f-87.5)/20.5*100))+'%':'0';
+ $('radioNow').textContent=ch?name:'Select a station to listen';
+ $('radioDetail').textContent=ch?'Live internet broadcast · programme data unavailable':'Live internet broadcast';
+ $('radioFormat').textContent=url?(/\.m3u8(?:[?#]|$)/i.test(url)?'HLS':/\.aac(?:[?#]|$)/i.test(url)?'AAC':/\.mp3(?:[?#]|$)/i.test(url)?'MP3':'IP audio'):'—';
+ $('radioBitrate').textContent='—';updateRadioMetadata();
+}
+function updateRadioMetadata(){
+ if(mode!=='radio')return;
+ $('radioClock').textContent=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+ let buffer=null;
+ if(active&&audio.readyState>=2){for(let i=0;i<audio.buffered.length;i++)if(audio.buffered.start(i)<=audio.currentTime&&audio.buffered.end(i)>=audio.currentTime){buffer=Math.max(0,audio.buffered.end(i)-audio.currentTime);break}}
+ $('radioBuffer').textContent=buffer===null?'—':buffer.toFixed(1)+' s';
+ const n=buffer===null?0:Math.min(6,Math.ceil(buffer/10*6));
+ [...$('radioSignal').children].forEach((bar,i)=>bar.classList.toggle('lit',i<n));
+ const level=hls&&hls.currentLevel>=0?hls.levels?.[hls.currentLevel]:null;
+ const rate=level?.bitrate||0;$('radioBitrate').textContent=rate>0?Math.round(rate/1000)+' kbps':'—';
+}
+function enableRadioAnalysis(){
+ if(!radioContext){
+  try{
+   const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;
+   radioContext=new C();radioAnalyser=radioContext.createAnalyser();radioAnalyser.fftSize=1024;radioAnalyser.smoothingTimeConstant=.72;
+   radioContext.createMediaElementSource(analysisAudio).connect(radioAnalyser);radioAnalyser.connect(radioContext.destination);
+   radioBins=new Uint8Array(radioAnalyser.frequencyBinCount);
+  }catch{if(radioContext)radioContext.close().catch(()=>{});radioContext=null;radioAnalyser=null;return false}
+ }
+ if(radioContext.state==='suspended')radioContext.resume().catch(()=>{});
+ return !!radioAnalyser;
+}
+function paintSpectrum(live=false){
+ const c=$('radioWave'),ctx=c.getContext('2d'),w=c.width,h=c.height,cols=64,step=w/cols;
+ ctx.clearRect(0,0,w,h);
+ if(live)radioAnalyser.getByteFrequencyData(radioBins);
+ const grad=ctx.createLinearGradient(0,0,w,0);grad.addColorStop(0,'#31d77e');grad.addColorStop(.55,'#45e6c7');grad.addColorStop(1,'#40c8ee');
+ ctx.fillStyle=grad;
+ for(let i=0;i<cols;i++){let v=0;if(live){const a=Math.min(radioBins.length-1,Math.floor(Math.pow(i/cols,2.1)*radioBins.length));const b=Math.max(a+1,Math.min(radioBins.length,Math.ceil(Math.pow((i+1)/cols,2.1)*radioBins.length)));for(let j=a;j<b;j++)v=Math.max(v,radioBins[j]||0)}const y=Math.max(2,(v/255)*(h-3));ctx.globalAlpha=live?.94:.19;ctx.fillRect(i*step+1,h-y,Math.max(1,step-2),y)}
+ ctx.globalAlpha=1;
+}
+function stopSpectrum(){if(radioRAF)cancelAnimationFrame(radioRAF);radioRAF=0;paintSpectrum(false)}
+function startSpectrum(){
+ stopSpectrum();if(audio!==analysisAudio||!radioAnalyser){$('radioSpectrumState').textContent='Analysis unavailable';return}
+ $('radioSpectrumState').textContent='Live FFT';
+ function tick(ts){if(mode!=='radio'||audio.paused||audio!==analysisAudio||document.hidden){radioRAF=0;return}radioRAF=requestAnimationFrame(tick);if(ts-radioLast<33)return;radioLast=ts;paintSpectrum(radioContext.state==='running')}
+ radioRAF=requestAnimationFrame(tick)
+}
+function applyRadioVolume(){for(const el of [plainAudio,analysisAudio]){el.volume=radioVol;el.muted=radioMuted} $('radioVolume').value=radioVol;$('radioVolumeText').textContent=radioMuted?'Muted':Math.round(radioVol*100)+'%';$('radioMute').setAttribute('aria-pressed',String(radioMuted));$('radioMute').title=radioMuted?'Unmute':'Mute'}
+
 function radioUI(state){
  const playing=state==='playing';
  $('radioStage').classList.toggle('is-playing',playing);
- $('radioState').textContent=({playing:'Live on air',paused:'Paused',loading:'Connecting…',error:'Stream unavailable',idle:'Ready to listen'})[state];
+ if(playing)startSpectrum();else{stopSpectrum();$('radioSpectrumState').textContent=state==='loading'?'Connecting':state==='paused'?'Paused':state==='error'?'Unavailable':'Standby'}
+ $('radioState').textContent=({playing:'ON AIR',paused:'Paused',loading:'Connecting…',error:'Stream unavailable',idle:'Standby'})[state];
  $('radioPlayIcon').setAttribute('d',playing?'M7 5h4v14H7zM13 5h4v14h-4z':'M8 5v14l11-7z');
  $('radioPlay').setAttribute('aria-label',playing?'Pause':'Play');
 }
@@ -124,8 +195,8 @@ function setAccent(ch){
  else document.documentElement.style.removeProperty('--ambient')
 }
 function clear(){
- generation++;clearTimeout(timeout);streamRate=0;streamState='idle';iframe.onload=null;iframe.onerror=null;$('retry').textContent='Retry';$('emptyTitle').textContent=mode==='radio'?'Live radio':'Live TV';$('emptyHint').textContent=mode==='radio'?'Choose a station on the right':'Choose a channel on the right';audio.onplaying=null;audio.onerror=null;audio.onpause=null;audio.onwaiting=null;video.onplaying=null;video.onerror=null;radioUI('idle');if(hls){hls.destroy();hls=null}
- for(const media of [video,audio]){media.pause();media.removeAttribute('src');media.load()}
+ generation++;clearTimeout(timeout);streamRate=0;streamState='idle';iframe.onload=null;iframe.onerror=null;$('retry').textContent='Retry';$('emptyTitle').textContent=mode==='radio'?'Live radio':'Live TV';$('emptyHint').textContent=mode==='radio'?'Choose a station on the right':'Choose a channel on the right';for(const el of [plainAudio,analysisAudio]){el.onplaying=null;el.onerror=null;el.onpause=null;el.onwaiting=null;}video.onplaying=null;video.onerror=null;radioUI('idle');if(hls){hls.destroy();hls=null}
+ for(const media of [video,plainAudio,analysisAudio]){media.pause();media.removeAttribute('src');media.load()}
  video.style.display='none';iframe.removeAttribute('src');iframe.style.display='none';$('radioStage').hidden=true;
  $('empty').hidden=false;$('noise').hidden=false;$('retry').hidden=true;$('stop').hidden=true;screen.classList.remove('playing');setAccent(null)
 }
@@ -133,25 +204,26 @@ function ready(ch,token){
  if(token!==generation)return;if(ch.kind==='radio')radioUI('playing');clearTimeout(timeout);$('empty').hidden=true;$('noise').hidden=true;
  screen.classList.add('playing');setAccent(ch);say(ch.name);setStreamState('playing');$('retry').hidden=true
 }
-function play(ch,index=0){
+function play(ch,index=0,plainFallback=false){
  clear();active=ch;sourceIndex=index;render();setStreamState('loading');const token=generation,ordered=ch.sources.slice().sort((a,b)=>Number(/\/events\//.test(a))-Number(/\/events\//.test(b))),url=ordered[index];
+ if(ch.kind==='radio'){radioStation(ch,url);$('radioStage').hidden=false;$('empty').hidden=true;$('noise').hidden=true;}
  if(!url){const message=ch.id==='aflam'?'TNT only — no verified online stream':ch.id==='telemaroc'?'No verified online stream':'Stream unavailable — all sources failed';say(ch.name+' — '+message);setStreamState('error');$('emptyTitle').textContent=ch.name;$('emptyHint').textContent=message;$('retry').hidden=!ch.sources.length;$('stop').hidden=false;if(ch.kind==='radio'){$('radioStage').hidden=false;$('empty').hidden=true;setAccent(ch);radioUI('error')}return}
  $('stop').hidden=false;say(ch.name+(index?' — Trying alternate stream '+(index+1):''));setAccent(ch);
  let failed=false;
  const fail=()=>{if(token!==generation||failed)return;failed=true;play(ch,index+1)};
  const u=new URL(url);
  if(ch.kind==='radio'){
-  const stage=$('radioStage');stage.hidden=false;$('empty').hidden=true;$('noise').hidden=true;
-  const frequency=ch.name.match(/^(.*?)\s+-\s+([0-9.]+\s*FM)$/i);
-  const logo=$('radioLogo');logo.onerror=()=>{logo.onerror=null;logo.src=fallbackLogo(ch.name)};logo.src=ch.logo||fallbackLogo(ch.name);logo.alt=ch.name;
-  $('radioName').textContent=frequency?frequency[1]:ch.name;$('radioFrequency').textContent=frequency?frequency[2]:'ONLINE';const f=frequency?parseFloat(frequency[2]):NaN;$('fmNeedle').style.display=Number.isFinite(f)?'block':'none';$('fmNeedle').style.left=Math.max(0,Math.min(100,(f-87.5)/20.5*100))+'%';
-  radioUI('loading');
-  audio.onplaying=()=>ready(ch,token);audio.onerror=fail;
+  // Never attach Web Audio to the ordinary player: a CORS-restricted source could become silent.
+  // The separate anonymous-CORS player can fail back to the untouched ordinary element.
+  const analyse=!plainFallback&&enableRadioAnalysis();
+  audio=analyse?analysisAudio:plainAudio;applyRadioVolume();radioUI('loading');
+  const radioFail=()=>{if(token!==generation||failed)return;failed=true;if(analyse)play(ch,index,true);else play(ch,index+1)};
+  audio.onplaying=()=>ready(ch,token);audio.onerror=radioFail;
   audio.onpause=()=>{if(token===generation)radioUI('paused')};
   audio.onwaiting=()=>{if(token===generation&&!audio.paused)radioUI('loading')};
-  const start=()=>audio.play().catch(err=>{if(token!==generation)return;if(err.name==='NotAllowedError'){clearTimeout(timeout);radioUI('paused');setStreamState('paused')}else fail()});
-  timeout=setTimeout(fail,20000);
-  if(/\.m3u8(?:[?#]|$)/i.test(url)&&window.Hls&&Hls.isSupported()){hls=new Hls({enableWorker:true,maxBufferLength:20});hls.on(Hls.Events.MANIFEST_PARSED,start);hls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)fail()});hls.loadSource(url);hls.attachMedia(audio)}
+  const start=()=>audio.play().catch(err=>{if(token!==generation)return;if(err.name==='NotAllowedError'){clearTimeout(timeout);radioUI('paused');setStreamState('paused')}else radioFail()});
+  timeout=setTimeout(radioFail,analyse?12000:20000);
+  if(/\.m3u8(?:[?#]|$)/i.test(url)&&window.Hls&&Hls.isSupported()){hls=new Hls({enableWorker:true,maxBufferLength:20});hls.on(Hls.Events.MANIFEST_PARSED,start);hls.on(Hls.Events.LEVEL_SWITCHED,updateRadioMetadata);hls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)radioFail()});hls.loadSource(url);hls.attachMedia(audio)}
   else{audio.src=url;start()}
   return
  }
@@ -198,13 +270,21 @@ function render(){
 function setMode(value){
  if(value===mode)return;clear();active=null;mode=value;document.body.dataset.mode=value;
  for(const id of ['tnt','radio','iptv']){$(id).classList.toggle('active',id===value);$(id).setAttribute('aria-pressed',String(id===value))}
- $('editor').hidden=value!=='iptv';$('search').value='';$('emptyTitle').textContent=value==='radio'?'Live radio':'Live TV';$('emptyHint').textContent=value==='radio'?'Choose a station on the right':'Choose a channel on the right';say('');render();$('channels').scrollTop=0
+ $('editor').hidden=value!=='iptv';$('search').value='';$('emptyTitle').textContent=value==='radio'?'Live radio':'Live TV';$('emptyHint').textContent=value==='radio'?'Choose a station on the right':'Choose a channel on the right';say('');render();$('channels').scrollTop=0;
+ if(value==='radio'){radioStation(null);$('radioStage').hidden=false;$('empty').hidden=true;$('noise').hidden=true;radioUI('idle')}
 }
 $('search').addEventListener('input',()=>{render();$('channels').scrollTop=0});
 
-$('radioPlay').onclick=()=>{if(!active||active.kind!=='radio')return;if($('radioState').textContent==='Stream unavailable'){play(active);return}if(audio.paused){audio.play().catch(()=>{radioUI('error');$('retry').hidden=false})}else{clearTimeout(timeout);audio.pause();radioUI('paused')}};
-$('radioVolume').addEventListener('input',()=>{audio.volume=Number($('radioVolume').value)});
-audio.addEventListener('volumechange',()=>{$('radioVolume').value=audio.volume});
+function tuneRadio(delta){
+ if(mode!=='radio')return;const i=radios.indexOf(active),next=radios[(i<0?(delta>0?0:radios.length-1):(i+delta+radios.length)%radios.length)];
+ play(next);$('channels').querySelector('.selected')?.scrollIntoView({block:'nearest'});
+}
+for(const id of ['radioPrev','radioPrevious'])$(id).onclick=()=>tuneRadio(-1);
+for(const id of ['radioNext','radioForward'])$(id).onclick=()=>tuneRadio(1);
+$('radioPlay').onclick=()=>{if(!active||active.kind!=='radio'){tuneRadio(1);return}if($('radioState').textContent==='Stream unavailable'){play(active);return}if(audio.paused){if(audio===analysisAudio)enableRadioAnalysis();audio.play().catch(()=>{radioUI('error');$('retry').hidden=false})}else{clearTimeout(timeout);audio.pause();radioUI('paused')}};
+$('radioVolume').addEventListener('input',()=>{radioVol=Number($('radioVolume').value);radioMuted=false;applyRadioVolume()});
+$('radioMute').onclick=()=>{radioMuted=!radioMuted;applyRadioVolume()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSpectrum();else if(mode==='radio'&&!audio.paused)startSpectrum()});
 
 $('tnt').onclick=()=>setMode('tnt');$('radio').onclick=()=>setMode('radio');$('iptv').onclick=()=>setMode('iptv');
 $('stop').onclick=()=>{clear();active=null;say('');render()};$('retry').onclick=()=>{if(active)play(active,$('retry').textContent==='Next source'?(sourceIndex+1)%active.sources.length:0)};
@@ -232,8 +312,8 @@ screen.addEventListener('pointerdown',()=>{if(document.body.classList.contains('
 video.addEventListener('resize',updateReceiver);
 video.addEventListener('loadedmetadata',updateReceiver);
 video.addEventListener('pause',()=>{if(active&&mode!=='radio'&&streamState==='playing')setStreamState('paused')});
-audio.addEventListener('pause',()=>{if(active&&mode==='radio'&&streamState==='playing')setStreamState('paused')});
-setInterval(()=>{if(!document.hidden)updateReceiver()},2000);
+for(const el of [plainAudio,analysisAudio])el.addEventListener('pause',()=>{if(el===audio&&active&&mode==='radio'&&streamState==='playing')setStreamState('paused')});
+setInterval(()=>{if(!document.hidden){updateReceiver();updateRadioMetadata()}},2000);
 $('editor').onsubmit=e=>{e.preventDefault();const name=e.target.elements.name.value.trim(),url=e.target.elements.url.value.trim();if(!name||!validURL(url)){say('Invalid stream URL');return}custom.push({id:'custom-'+Date.now(),name,sources:[url]});custom=normalize(custom.slice(-500));save();e.target.reset();render()};
 $('importButton').onclick=()=>$('import').click();
 $('import').onchange=async e=>{
