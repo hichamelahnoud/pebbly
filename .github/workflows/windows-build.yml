@@ -62,7 +62,7 @@ jobs:
           Get-FileHash portable/*.exe -Algorithm SHA256 | Format-Table -AutoSize | Out-String -Width 250 | Set-Content portable/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Pebbly-Lite-Digital-Radio-v3-Windows-x64
+          name: Pebbly-Lite-Digital-Radio-v4-Windows-x64
           path: portable/
           if-no-files-found: error
           retention-days: 30
@@ -79,7 +79,7 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or !(Test-Path Pebbly-Lite.exe)) { throw 'Launcher build failed' }
       - uses: actions/upload-artifact@v4
         with:
-          name: Pebbly-Lite-Digital-Radio-One-Click
+          name: Pebbly-Lite-Digital-Radio-v4-One-Click
           path: Pebbly-Lite.exe
           if-no-files-found: error
           retention-days: 30
@@ -88,7 +88,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = 'pebbly-lite-digital-radio-v3'
+          $tag = 'pebbly-lite-digital-radio-v4'
           gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null | Out-Null
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag Pebbly-Lite.exe --clobber --repo $env:GITHUB_REPOSITORY
