@@ -28,6 +28,20 @@ const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://lo
  assert.equal(await page.locator('#radioDigits .seg-ghost').first().evaluate(e=>getComputedStyle(e).opacity),'0.16');
  assert.equal(await page.locator('#radioDigits .seg-on').first().evaluate(e=>getComputedStyle(e).fill),'rgb(16, 56, 62)');
  assert.equal(await page.locator('#radioPlay').evaluate(e=>getComputedStyle(e).borderRadius),'6px');
+ assert.equal(await page.locator('#radioDigits').evaluate(e=>getComputedStyle(e).transform),'none');
+ await page.locator('#radioTheme').selectOption('vfd');
+ assert.equal(await page.locator('#radioDisplay').getAttribute('data-theme'),'vfd');
+ assert.equal(await page.locator('#radioDigits .seg-on').first().evaluate(e=>getComputedStyle(e).fill),'rgb(166, 220, 255)');
+ await page.locator('#radioTheme').selectOption('green');
+ assert.equal(await page.locator('#radioDisplay').getAttribute('data-theme'),'green');
+ await page.locator('#radioTheme').selectOption('white');
+ assert.equal(await page.locator('#radioDisplay').getAttribute('data-theme'),'white');
+ await page.locator('#radioTheme').selectOption('cyan');
+ await page.evaluate(()=>window.__hostMessage({data:{kind:'radio-weather',weather:{temp:19.2,code:2,day:true,fetched:Date.now()/1000,city:'Test city'}}}));
+ assert.equal(await page.locator('#lcdTemp').textContent(),'19°C');
+ assert.equal(await page.locator('#lcdWeatherText').textContent(),'Partly cloudy');
+ assert.match(await page.locator('#lcdTime').textContent(),/^\d{2}:\d{2}$/);
+
 
  for(const size of [{width:900,height:580},{width:720,height:578}]){
   await page.setViewportSize(size);
@@ -35,10 +49,19 @@ const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://lo
   assert.ok(bounds.controls.bottom<=bounds.stage.bottom+1,JSON.stringify({size,...bounds}));
   assert.ok(bounds.spectrum.height>=20&&bounds.spectrum.bottom<=bounds.display.bottom+1&&bounds.display.bottom<=bounds.program.top+1,JSON.stringify({size,...bounds}));
   const digits=await page.locator('#radioDigits').boundingBox();assert.ok(digits.height>=61);
+  await page.waitForFunction(()=>{const c=document.querySelector('#radioWave'),r=c.getBoundingClientRect(),d=Math.min(3,window.devicePixelRatio||1);return Math.abs(c.width-Math.round(r.width*d))<=1&&Math.abs(c.height-Math.round(r.height*d))<=1});
+
  }
 
  await page.locator('#radioPlay').click();await page.waitForFunction(()=>document.querySelector('#radioState').textContent==='Paused');
  await page.locator('#radioMute').click();assert.equal(await page.locator('#radioMute').getAttribute('aria-pressed'),'true');
+ await page.evaluate(()=>radioStation(radios.find(r=>r.name==='Saad Al-Ghamdi')));
+ assert.equal(await page.locator('#radioDigits').textContent(),'Saad Al-Ghamdi');
+ assert.equal(await page.locator('#radioDisplay').getAttribute('data-station-type'),'online');
+ await page.locator('#radioTheme').selectOption('vfd');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('pebbly-radio-theme-v7')),'vfd');
+ await page.locator('#radioTheme').selectOption('cyan');
+
 
  await page.locator('#iptv').click();await page.locator('[name=name]').fill('قناة تجريبية');await page.locator('[name=url]').fill('https://example.com/live.m3u8');await page.locator('button[type=submit]').click();assert.equal(await page.locator('.channel').count(),1);
  await page.reload();await page.locator('#iptv').click();assert.equal(await page.locator('.channel').count(),1);await page.locator('.remove').click();assert.equal(await page.locator('.channel').count(),0);
