@@ -21,6 +21,10 @@ const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://lo
  await page.waitForFunction(()=>document.querySelector('#radioState').textContent==='ON AIR');
  await page.waitForFunction(()=>{const c=document.querySelector('#radioWave');return c.getContext('2d').getImageData(0,0,c.width,c.height-4).data.some((v,i)=>i%4===3&&v>150)});
  assert.equal(await page.locator('#radioSpectrumState').textContent(),'Live FFT');
+ assert.equal(await page.locator('.fm-display #radioWave').count(),1);
+ assert.equal(await page.locator('#radioDigits .seg-on').first().evaluate(e=>getComputedStyle(e).fill),'rgb(166, 220, 255)');
+ assert.equal(await page.locator('#radioPlay').evaluate(e=>getComputedStyle(e).borderRadius),'6px');
+
  for(const size of [{width:900,height:580},{width:720,height:578}]){
   await page.setViewportSize(size);
   await page.waitForFunction(()=>{const s=document.querySelector('#radioStage').getBoundingClientRect(),c=document.querySelector('.fm-controls').getBoundingClientRect();return c.bottom<=s.bottom+1});
