@@ -103,6 +103,17 @@ internal sealed class TvWindow : Form
                     if (!ev.Source.StartsWith("https://pebbly-tv.local/", StringComparison.Ordinal)) return;
                     string command;
                     try { command = ev.TryGetWebMessageAsString(); } catch { return; }
+                    if (command == "radio-weather") {
+                        string json = "{\"kind\":\"radio-weather\",\"weather\":null}";
+                        try {
+                            var file = Environment.GetEnvironmentVariable("PEBBLY_RADIO_WEATHER_FILE");
+                            if (!String.IsNullOrEmpty(file) && File.Exists(file) && new FileInfo(file).Length <= 8192)
+                                json = File.ReadAllText(file);
+                            web.CoreWebView2.PostWebMessageAsJson(json);
+                        } catch {
+                            web.CoreWebView2.PostWebMessageAsJson("{\"kind\":\"radio-weather\",\"weather\":null}");
+                        }
+                    }
                     if (command == "next") SendWheel(-120);
                     if (command == "previous") SendWheel(120);
                     if (command == "toggle-size") ToggleSize();
