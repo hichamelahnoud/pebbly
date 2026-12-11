@@ -83,7 +83,7 @@ function showDigits(value){
  for(const c of value){
   const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',c==='.'?'0 0 13 94':'0 0 49 94');svg.setAttribute('aria-hidden','true');
   if(c==='.'){svg.classList.add('digit-dot');const dot=document.createElementNS(ns,'circle');dot.setAttribute('cx','6.5');dot.setAttribute('cy','85');dot.setAttribute('r','5');dot.setAttribute('class','seg-on');svg.append(dot)}
-  else for(const [key,points] of Object.entries(digitShapes)){const polygon=document.createElementNS(ns,'polygon');polygon.setAttribute('points',points);polygon.setAttribute('class',(digitMap[c]||'').includes(key)?'seg-on':'seg-off');svg.append(polygon)}
+  else for(const [key,points] of Object.entries(digitShapes)){const polygon=document.createElementNS(ns,'polygon');polygon.setAttribute('points',points);polygon.setAttribute('class',(digitMap[c]||'').includes(key)?'seg-on':'abcdef'.includes(key)?'seg-ghost':'seg-off');svg.append(polygon)}
   root.append(svg)
  }
 }
@@ -96,6 +96,7 @@ function radioStation(ch,url){
  $('radioFrequency').textContent=frequency?frequency[2]:'—';
  $('radioBand').textContent=ch&&!frequency?'IP':'FM';$('radioUnit').textContent=ch&&!frequency?'':'MHz';
  showDigits(frequency?f.toFixed(1):ch?'WEB':'--.-');
+ $('radioPreset').textContent=ch?String(radios.indexOf(ch)+1).padStart(2,'0'):'--';$('lcdMode').textContent=ch&&!frequency?'IP':'FM';
  $('fmNeedle').style.display=Number.isFinite(f)?'block':'none';$('fmNeedle').style.left=Number.isFinite(f)?Math.max(0,Math.min(100,(f-87.5)/20.5*100))+'%':'0';
  $('radioNow').textContent=ch?name:'Select a station to listen';
  $('radioDetail').textContent=ch?'Internet radio · '+(ch.group||'Live audio'):'Live internet broadcast';
@@ -133,8 +134,8 @@ function paintSpectrum(live=false){
  if(live)radioAnalyser.getFloatFrequencyData(radioBins);
  const hzPerBin=live?radioContext.sampleRate/radioAnalyser.fftSize:1;
  const limit=live?Math.min(14000,radioContext.sampleRate/2):14000;
- const grad=ctx.createLinearGradient(0,0,w,0);grad.addColorStop(0,'#659fdf');grad.addColorStop(.55,'#8dd4ff');grad.addColorStop(1,'#b0e3ff');
- ctx.strokeStyle='#8fbfe31c';ctx.lineWidth=1;
+ const grad=ctx.createLinearGradient(0,0,w,0);grad.addColorStop(0,'#17444c');grad.addColorStop(.55,'#123c44');grad.addColorStop(1,'#10383e');
+ ctx.strokeStyle='#17485115';ctx.lineWidth=1;
  for(const y of [h*.25,h*.5,h*.75]){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
  for(let i=0;i<cols;i++){
   let level=0;
@@ -147,7 +148,7 @@ function paintSpectrum(live=false){
   const height=Math.max(2,level*(h-9));const x=i*step+2,bw=Math.max(1,step-4);
   ctx.fillStyle=grad;ctx.globalAlpha=live&&level>.015?.91:.16;for(let y=h-2;y>=h-height;y-=4)ctx.fillRect(x,y-2,bw,2);
   spectrumPeaks[i]=live?Math.max(level,spectrumPeaks[i]-.025):0;
-  if(live&&spectrumPeaks[i]>.03){ctx.globalAlpha=.72;ctx.fillStyle='#d4edff';ctx.fillRect(x,h-2-spectrumPeaks[i]*(h-9),bw,1.5)}
+  if(live&&spectrumPeaks[i]>.03){ctx.globalAlpha=.72;ctx.fillStyle='#10383e';ctx.fillRect(x,h-2-spectrumPeaks[i]*(h-9),bw,1.5)}
  }
  ctx.globalAlpha=1;
 }
