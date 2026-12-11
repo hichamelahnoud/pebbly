@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Windows.Forms;
 
 internal static class StartLite
@@ -19,7 +20,15 @@ internal static class StartLite
             }
             string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PebblyLite", "Apps");
             Directory.CreateDirectory(root);
-            string final = Path.Combine(root, "receiver-v2");
+            // Use the payload hash, so a new launcher never reuses stale installed files.
+            string version;
+            using (Stream payload = Assembly.GetExecutingAssembly().GetManifestResourceStream("payload.zip"))
+            using (SHA256 sha = SHA256.Create())
+            {
+                if (payload == null) throw new InvalidOperationException("Missing bundled application.");
+                version = BitConverter.ToString(sha.ComputeHash(payload)).Replace("-", "").Substring(0, 20);
+            }
+            string final = Path.Combine(root, "broadcast-" + version);
             if (!File.Exists(Path.Combine(final, "pebbly.exe")) || !File.Exists(Path.Combine(final, "tv", "tv.js")))
             {
                 string temp = Path.Combine(root, ".install-" + Guid.NewGuid().ToString("N"));
