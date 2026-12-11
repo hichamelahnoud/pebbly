@@ -216,6 +216,69 @@ body[data-mode="radio"] .channel.selected{background:#ffb64813;border-color:#ffb
 @container(max-width:430px){.fm-station{gap:7px;grid-template-columns:48px minmax(0,1fr) auto}.fm-metadata{gap:5px}.fm-metadata b{font-size:10px}.fm-signal{padding-left:5px;min-width:39px}.fm-signal-bars{gap:2px}.fm-signal-bars i{width:4px}.fm-display-line{gap:4px}.fm-labels span:nth-child(even){display:none}.fm-controls{gap:6px}}
 @container(max-height:390px){body[data-mode="radio"] .radio-card{gap:5px;padding:7px}.fm-station{gap:6px}.fm-metadata{margin-top:4px}.fm-program{padding:4px 6px}.fm-display{padding:5px 8px}.fm-digits{height:40px}.fm-spectrum{min-height:38px}.fm-display .fm-scale{height:27px}}
 @media(prefers-reduced-motion:reduce){.fm-needle{transition:none!important}}
+
+/* Digital radio v4: one integrated hardware face, not a stack of cards. */
+body[data-mode="radio"]{--radio-amber:#ffb94f}
+body[data-mode="radio"] .screen{background:#121519;border-radius:15px;box-shadow:none}
+body[data-mode="radio"] .radio-stage{padding:0;background:#121519;border:1px solid #ffffff1a;border-radius:15px;overflow:auto}
+body[data-mode="radio"] .radio-card{max-width:none;min-height:min-content;border:0;border-radius:14px;padding:clamp(12px,3cqw,23px);gap:clamp(10px,2.6cqh,18px);background:linear-gradient(155deg,#272c31 0%,#181c20 42%,#101317 100%);box-shadow:inset 0 1px 0 #ffffff13,inset 0 -1px 0 #0008}
+body[data-mode="radio"] .fm-header{padding:0 1px}
+body[data-mode="radio"] .fm-brand{font-size:11px;letter-spacing:1.8px;color:#b6bdc5}
+body[data-mode="radio"] .fm-brand b{font-weight:650}
+body[data-mode="radio"] .fm-air{font-size:10px;padding:5px 9px;border-radius:5px;letter-spacing:.8px}
+body[data-mode="radio"] .fm-station{grid-template-columns:clamp(54px,13cqw,88px) minmax(0,1fr) auto;gap:14px;align-items:center}
+body[data-mode="radio"] .fm-station:has(.radio-logo[hidden]){grid-template-columns:minmax(0,1fr) auto}
+body[data-mode="radio"] .radio-logo{border-radius:11px;background:#f4f5f7;padding:3px}
+body[data-mode="radio"] .radio-name{font-size:clamp(19px,4.2cqw,28px)!important;font-weight:600;letter-spacing:-.65px}
+body[data-mode="radio"] .fm-sub{font-size:12px;color:#b5bcc4;margin-top:4px}
+body[data-mode="radio"] .fm-metadata{margin-top:9px;gap:14px}
+body[data-mode="radio"] .fm-metadata span{font-size:10px;color:#8f99a5}
+body[data-mode="radio"] .fm-metadata b,body[data-mode="radio"] #radioFrequency{font-size:12px;font-weight:600}
+body[data-mode="radio"] .fm-signal{padding-left:13px;gap:6px}
+body[data-mode="radio"] .fm-signal>span{font-size:9px}
+body[data-mode="radio"] .fm-signal-bars{height:25px;gap:4px}
+body[data-mode="radio"] .fm-signal-bars i{width:5px}
+body[data-mode="radio"] .fm-display{position:relative;flex:0 0 auto;padding:12px 15px 13px;border:1px solid #4e4840;border-radius:12px;background:linear-gradient(180deg,#0b0d0e,#151310 95%);box-shadow:0 1px 1px #ffffff0a,inset 0 4px 12px #000b,inset 0 -1px 0 #ffbd581c}
+body[data-mode="radio"] .fm-display-line{grid-template-columns:32px 28px minmax(0,1fr) 35px 32px;gap:10px;align-items:center}
+body[data-mode="radio"] .fm-digits{height:clamp(63px,19.5cqh,112px);gap:5px;padding:2px 0}
+body[data-mode="radio"] .fm-digits svg{height:100%;max-width:24%;filter:drop-shadow(0 0 5px #ff9d3845)}
+body[data-mode="radio"] .fm-digits .digit-dot{max-width:7%}
+body[data-mode="radio"] .fm-digits .seg-off{fill:#3f2b15;opacity:.24}
+body[data-mode="radio"] .fm-digits .seg-on{fill:#ffc573}
+body[data-mode="radio"] .fm-unit{font-size:13px;color:#d8b98e;font-weight:500}
+body[data-mode="radio"] .fm-tune{width:32px;height:32px;border:1px solid #ffffff20;border-radius:50%;background:linear-gradient(#2e2c29,#17191b)}
+body[data-mode="radio"] .fm-tune svg{width:16px;height:16px}
+body[data-mode="radio"] .fm-display .fm-scale{margin:10px 6px 0;height:32px}
+body[data-mode="radio"] .fm-ticks{height:18px;background:repeating-linear-gradient(90deg,#b8a78960 0 1px,transparent 1px 6px);border-bottom:1px solid #ad926c40}
+body[data-mode="radio"] .fm-needle{height:27px;top:-3px;background:#ff8758;box-shadow:0 0 6px #ff653b90}
+body[data-mode="radio"] .fm-labels{font-size:10px;color:#b8afa0}
+body[data-mode="radio"] .fm-program{border:0;border-radius:0;background:none;padding:0 2px;gap:9px}
+body[data-mode="radio"] .fm-program-icon{width:28px;height:28px;flex-basis:28px;border:0;background:#ffb6480d}
+body[data-mode="radio"] .fm-program>div:nth-child(2){gap:2px}
+body[data-mode="radio"] .fm-program span{font-size:9px;letter-spacing:1.1px}
+body[data-mode="radio"] .fm-program b{font-size:12px}
+body[data-mode="radio"] .fm-program small{font-size:11px;color:#9ba4ae}
+body[data-mode="radio"] .fm-clock{font-size:12px}
+body[data-mode="radio"] .fm-spectrum{flex:1;min-height:54px;gap:5px;padding:7px 10px 5px;border-radius:8px;border:1px solid #ffffff12;background:linear-gradient(#0c1519,#0a1013);box-shadow:inset 0 2px 5px #0005}
+body[data-mode="radio"] .fm-spectrum-title{font-size:9px;letter-spacing:1px;color:#a2b1ba}
+body[data-mode="radio"] .fm-spectrum canvas{min-height:26px;height:0;flex:1}
+body[data-mode="radio"] .fm-controls{gap:9px;min-height:42px;padding:0 1px}
+body[data-mode="radio"] .fm-controls .radio-play{width:39px!important;height:39px!important;flex-basis:39px!important;background:linear-gradient(145deg,#3c3932,#16191c 65%);border:1px solid #ffbf6577;box-shadow:inset 0 1px 0 #ffffff1c,0 0 8px #ffb64818}
+body[data-mode="radio"] .fm-controls .fm-small{width:31px;height:31px;border:0;background:transparent;color:#c1c8d0}
+body[data-mode="radio"] .fm-controls .fm-small:hover{color:#ffd18a;background:#ffffff0a}
+body[data-mode="radio"] .fm-control-divider{height:21px;border-color:#ffffff13}
+body[data-mode="radio"] .fm-controls input[type=range]{width:clamp(55px,20cqw,145px);height:4px;appearance:none;border-radius:4px;background:linear-gradient(to right,#eab35e 0 var(--volume,100%),#ffffff18 var(--volume,100%) 100%);outline-offset:5px}
+body[data-mode="radio"] .fm-controls input[type=range]::-webkit-slider-thumb{appearance:none;width:12px;height:12px;border-radius:50%;background:#e9e7e1;border:1px solid #c4bcae;box-shadow:0 1px 4px #0008}
+body[data-mode="radio"] .guide{background:#161a1e;border:1px solid #ffffff0d;border-radius:12px}
+body[data-mode="radio"] .guide-head{font-size:14px;padding:12px 11px 8px}
+body[data-mode="radio"] .channels{gap:0;padding:1px 7px 7px}
+body[data-mode="radio"] .channel-wrap{height:47px;flex-basis:47px}
+body[data-mode="radio"] .channel{border-radius:7px;border-bottom-color:#ffffff08;grid-template-columns:20px 32px minmax(0,1fr);gap:7px}
+body[data-mode="radio"] .channel-copy .name{font-size:12px;font-weight:550}
+body[data-mode="radio"] .channel-copy .meta{font-size:11px;color:#9da7b3}
+body[data-mode="radio"] .channel.selected{background:linear-gradient(100deg,#e8ae451b,#e8ae4508);border:1px solid #dba14d85}
+@container(max-width:430px){body[data-mode="radio"] .radio-card{padding:10px;gap:8px}body[data-mode="radio"] .fm-station{gap:8px;grid-template-columns:46px minmax(0,1fr) auto}body[data-mode="radio"] .fm-signal{padding-left:6px}body[data-mode="radio"] .fm-signal-bars{gap:2px}body[data-mode="radio"] .fm-metadata{gap:6px}body[data-mode="radio"] .fm-metadata b,body[data-mode="radio"] #radioFrequency{font-size:10px}body[data-mode="radio"] .fm-display-line{grid-template-columns:26px 20px minmax(0,1fr) 24px 26px;gap:4px}body[data-mode="radio"] .fm-unit{font-size:10px}body[data-mode="radio"] .fm-tune{width:26px;height:26px}body[data-mode="radio"] .fm-digits{gap:2px}body[data-mode="radio"] .fm-controls{gap:4px}}
+@container(max-height:460px){body[data-mode="radio"] .radio-card{padding:10px 13px;gap:8px}body[data-mode="radio"] .fm-station{grid-template-columns:clamp(46px,11cqw,66px) minmax(0,1fr) auto}body[data-mode="radio"] .fm-display{padding:7px 11px 6px}body[data-mode="radio"] .fm-digits{height:clamp(53px,16cqh,74px)}body[data-mode="radio"] .fm-display .fm-scale{margin-top:5px;height:29px}body[data-mode="radio"] .fm-spectrum{min-height:45px}body[data-mode="radio"] .fm-controls{min-height:33px}body[data-mode="radio"] .fm-controls .radio-play{width:33px!important;height:33px!important;flex-basis:33px!important}body[data-mode="radio"] .fm-metadata{margin-top:5px}}
 </style>
 </head>
 <body data-mode="tnt">
@@ -242,8 +305,8 @@ body[data-mode="radio"] .channel.selected{background:#ffb64813;border-color:#ffb
  <header class="fm-header"><span class="fm-brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a14 14 0 0 1 18 0M6 12a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0M12 20v.1"/></svg> PEBBLY <b>RADIO</b></span><span class="fm-air"><i></i><span id="radioState">Standby</span></span></header>
  <div class="fm-station"><img id="radioLogo" class="radio-logo" alt="" hidden><div class="fm-station-copy"><div id="radioName" class="radio-name" dir="auto">Choose a station</div><div id="radioGroup" class="fm-sub">Internet radio</div><div class="fm-metadata"><div><span>Frequency</span><b id="radioFrequency">—</b></div><div><span>Stream</span><b id="radioFormat">—</b></div><div><span>Bitrate</span><b id="radioBitrate">—</b></div></div></div><div class="fm-signal"><span>BUFFER</span><div id="radioSignal" class="fm-signal-bars" aria-hidden="true"><i style="--level:1"></i><i style="--level:2"></i><i style="--level:3"></i><i style="--level:4"></i><i style="--level:5"></i><i style="--level:6"></i></div><b id="radioBuffer">—</b></div></div>
  <div class="fm-display"><div class="fm-display-line"><button id="radioPrev" class="fm-tune" title="Previous station" aria-label="Previous station"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span id="radioBand" class="fm-unit">FM</span><div id="radioDigits" class="fm-digits" aria-label="Frequency"></div><span id="radioUnit" class="fm-unit">MHz</span><button id="radioNext" class="fm-tune" title="Next station" aria-label="Next station"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div><div class="fm-scale"><div class="fm-ticks"></div><div class="fm-needle" id="fmNeedle"></div><div class="fm-labels"><span style="left:0%">87.5</span><span style="left:12.195121951219512%">90</span><span style="left:21.951219512195124%">92</span><span style="left:31.70731707317073%">94</span><span style="left:41.46341463414634%">96</span><span style="left:51.21951219512195%">98</span><span style="left:60.97560975609756%">100</span><span style="left:70.73170731707317%">102</span><span style="left:80.48780487804879%">104</span><span style="left:90.2439024390244%">106</span><span style="left:100%">108</span></div></div></div>
- <div class="fm-program"><div class="fm-program-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M8 7a7 7 0 0 0 0 10m8-10a7 7 0 0 1 0 10M5 4a11 11 0 0 0 0 16M19 4a11 11 0 0 1 0 16"/></svg></div><div><span>NOW PLAYING</span><b id="radioNow">Select a station to listen</b><small id="radioDetail">Live internet broadcast</small></div><div class="fm-clock" id="radioClock">--:--</div></div>
- <div class="fm-spectrum"><div class="fm-spectrum-title"><span>AUDIO SPECTRUM</span><span id="radioSpectrumState">Standby</span></div><canvas id="radioWave" width="420" height="60" aria-label="Live audio frequency spectrum"></canvas></div>
+ <div class="fm-program"><div class="fm-program-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M8 7a7 7 0 0 0 0 10m8-10a7 7 0 0 1 0 10M5 4a11 11 0 0 0 0 16M19 4a11 11 0 0 1 0 16"/></svg></div><div><span>LIVE BROADCAST</span><b id="radioNow">Select a station to listen</b><small id="radioDetail">Live internet broadcast</small></div><div class="fm-clock" id="radioClock">--:--</div></div>
+ <div class="fm-spectrum"><div class="fm-spectrum-title"><span>REAL-TIME SPECTRUM</span><span id="radioSpectrumState">Standby</span></div><canvas id="radioWave" width="640" height="100" aria-label="Live audio frequency spectrum"></canvas></div>
  <div class="fm-controls"><button type="button" class="radio-play" id="radioPlay" aria-label="Play"><svg viewBox="0 0 24 24"><path id="radioPlayIcon" d="M8 5v14l11-7z"/></svg></button><button id="radioPrevious" class="fm-small" title="Previous station" aria-label="Previous station"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14m13-13L9 12l10 6z"/></svg></button><button id="radioForward" class="fm-small" title="Next station" aria-label="Next station"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 6l10 6-10 6z"/></svg></button><span class="fm-control-divider"></span><button id="radioMute" class="fm-small" title="Mute" aria-label="Mute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg></button><input id="radioVolume" type="range" min="0" max="1" step=".01" value="1" aria-label="Volume"><span id="radioVolumeText">100%</span></div>
  <audio id="audio"></audio><audio id="audioAnalysis" crossorigin="anonymous"></audio>
 </div></div>
