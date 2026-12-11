@@ -269,6 +269,28 @@ body[data-mode="radio"] .channel.selected .channel-num{color:#a8d7ff}
 @container(max-width:430px){body[data-mode="radio"] .radio-card{padding:10px;gap:7px}body[data-mode="radio"] .fm-station{gap:7px;grid-template-columns:46px minmax(0,1fr) auto}body[data-mode="radio"] .fm-signal{padding-left:5px;min-width:38px}body[data-mode="radio"] .fm-signal-bars{gap:2px}body[data-mode="radio"] .fm-signal-bars i{width:4px}body[data-mode="radio"] .fm-metadata{gap:5px}body[data-mode="radio"] .fm-metadata b,body[data-mode="radio"] #radioFrequency{font-size:10px}body[data-mode="radio"] .fm-display-line{grid-template-columns:24px 19px minmax(0,1fr) 24px 24px;gap:4px}body[data-mode="radio"] .fm-unit{font-size:10px}body[data-mode="radio"] .fm-tune{width:24px;height:25px}body[data-mode="radio"] .fm-digits{gap:2px}body[data-mode="radio"] .fm-labels span:nth-child(even){display:none}body[data-mode="radio"] .fm-controls{gap:5px}}
 @container(max-height:530px){body[data-mode="radio"] .radio-card{padding:10px 12px;gap:7px}body[data-mode="radio"] .fm-station{grid-template-columns:clamp(46px,11cqw,62px) minmax(0,1fr) auto}body[data-mode="radio"] .fm-display{padding:8px 10px 6px;gap:5px}body[data-mode="radio"] .fm-digits{height:clamp(61px,17cqh,86px)}body[data-mode="radio"] .fm-metadata{margin-top:5px}body[data-mode="radio"] .fm-controls{padding-top:6px;min-height:34px}body[data-mode="radio"] .fm-controls .radio-play{width:32px;height:32px;flex-basis:32px}}
 @media(prefers-reduced-motion:reduce){body[data-mode="radio"] .fm-needle{transition:none}}
+
+/* Keep all five radio sections inside the available viewport, including the
+   intrinsic canvas. The display gets the remaining height, not its content's
+   intrinsic aspect ratio. Only extremely small windows may scroll. */
+body[data-mode="radio"] .radio-stage{display:block;min-height:0}
+body[data-mode="radio"] .radio-card{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;height:100%;min-height:0;align-items:stretch;align-content:stretch;overflow:hidden}
+body[data-mode="radio"] .fm-display{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);min-height:0;align-content:stretch}
+body[data-mode="radio"] .fm-spectrum{min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+body[data-mode="radio"] .fm-spectrum canvas{display:block;width:100%;height:100%;min-width:0;min-height:0;max-height:100%;object-fit:fill}
+body[data-mode="radio"] .fm-display .fm-scale{margin-top:2px}
+body[data-mode="radio"] .fm-controls{min-width:0;align-self:end}
+@container(max-height:530px){
+ body[data-mode="radio"] .radio-card{padding:10px 12px;gap:7px}
+ body[data-mode="radio"] .fm-station{grid-template-columns:clamp(46px,11cqw,62px) minmax(0,1fr) auto}
+ body[data-mode="radio"] .fm-station:has(.radio-logo[hidden]){grid-template-columns:minmax(0,1fr) auto}
+ body[data-mode="radio"] .fm-digits{height:clamp(61px,15cqh,76px)}
+ body[data-mode="radio"] .fm-display{gap:4px;padding:7px 10px 6px}
+ body[data-mode="radio"] .fm-spectrum{padding-top:4px}
+}
+@container(max-height:350px){
+ body[data-mode="radio"] .radio-card{min-height:350px;overflow:visible}
+}
 </style>
 </head>
 <body data-mode="tnt">
