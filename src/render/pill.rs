@@ -324,7 +324,7 @@ impl PillContent {
             PillContent::Away { .. } => 240.0,
             PillContent::Transfer { .. } => 260.0,
             PillContent::Shelf { min_width_dip, .. } => min_width_dip.max(200.0),
-            PillContent::App { key: 0, title, .. } if title == "Live TV" => 202.0,
+            PillContent::App { key: 0, title, .. } if title == "Live TV" => 164.0,
             PillContent::Live { claude: true, .. } | PillContent::App { .. } => 300.0,
             PillContent::Clock { .. } | PillContent::Weather { .. } | PillContent::Live { .. } => 220.0,
             PillContent::Match(m) if m.moment.is_some() => 240.0,
@@ -1453,6 +1453,25 @@ pub fn paint_app_icon(ink: &Ink, icon: Option<&AppIcon>, dot: D2D_RECT_F, (r, g,
 /// right, in the accent while it waits for the user, with the accent ring round the pill.
 #[allow(clippy::too_many_arguments)]
 fn paint_app(ink: &Ink, c: &PillContent, icon: Option<&AppIcon>, (title, text): (&str, &str), status: &str, ring: bool, w: f32, h: f32, s: &Scale) -> Result<()> {
+    // The receiver is a launcher, not an incoming application notification.
+    if matches!(c, PillContent::App { key: 0, title, .. } if title == "Live TV") {
+        let px = |v: f32| v * s.0;
+        let mid = h * 0.5;
+        let stroke = px(1.45);
+        let ice = rgba(189, 213, 221, 1.0);
+        ink.rrect_outline(rect(px(14.0), mid - px(7.5), px(20.0), px(13.0)), px(2.6), stroke, ice)?;
+        ink.line(px(20.0), mid + px(8.5), px(28.0), mid + px(8.5), stroke, ice)?;
+        for (i, half) in [1.3_f32, 3.4, 2.3, 1.2].into_iter().enumerate() {
+            let x = px(19.5 + i as f32 * 3.0);
+            ink.line(x, mid - px(1.0 + half), x, mid + px(half - 1.0), stroke, ice)?;
+        }
+        let label = TextStyle::new(Face::Text, Weight::SemiBold, px(13.0), white(0.96)).ellipsis();
+        ink.text("TV & Radio", rect(px(45.0), 0.0, (w - px(86.0)).max(0.0), h), &label)?;
+        let x = w - px(21.0);
+        ink.line(x, mid - px(4.0), x + px(4.0), mid, stroke, white(0.75))?;
+        ink.line(x + px(4.0), mid, x, mid + px(4.0), stroke, white(0.75))?;
+        return Ok(());
+    }
     let d = |v: f32| v * s.0;
     let accent = c.accent();
     let side = d(APP_PILL_ICON_DIP).round();

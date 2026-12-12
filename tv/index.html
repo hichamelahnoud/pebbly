@@ -800,4 +800,105 @@ html.turning,html.turning *{cursor:none!important;user-select:none!important}
  #radioStage .fm-brand b{display:none}
 }
 </style>
+<style>
+/* Receiver shell. Keep the backlight on the display only. */
+body[data-mode]{background:#121416!important;box-shadow:inset 0 1px #ffffff18;color:#eef0f1;--accent:172,195,204}
+body[data-mode]::before,body[data-mode]::after,.brand:before{display:none}
+#windowDrag .brand{font-size:16px;letter-spacing:-.45px;display:flex;align-items:center;gap:9px}
+.brand svg{width:22px;stroke:#b8ccd4;stroke-width:1.55;fill:none;stroke-linecap:round}
+#windowDrag .window-actions button:not(:hover),#tabs .tab,#desk button:not(:hover),#desk #cancelSleep{
+ background:none!important;border:0;box-shadow:none;text-shadow:none;color:#b6bcc0}
+#windowDrag .window-actions{align-items:center}
+#windowDrag #consoleKey{font:500 13px 'Segoe UI',sans-serif;letter-spacing:.2px}
+#windowDrag #pin{font-size:19px;line-height:18px}
+#windowDrag #pin[aria-pressed=true]{color:white}
+#tabs .tab{padding:0 15px;border-radius:0;position:relative;font-size:13px;letter-spacing:.1px}
+#tabs .tab.active,#tabs .tab:hover{color:white}
+#tabs .tab.active:after{content:'';position:absolute;bottom:0;left:13px;right:13px;height:2px;background:#c6d6dc}
+#tabs #search{border-radius:6px;background:#202326;box-shadow:none;border:1px solid #ffffff0d}
+body[data-mode] .guide,#desk{background:#191b1e!important;border:1px solid #ffffff10;box-shadow:none;border-radius:10px}
+#stars{color:#c8cdd1;font-weight:500}
+#channels .channel{border:0;box-shadow:none!important;border-radius:6px;background:transparent;color:#e0e3e5}
+#channels .channel:hover{background:#ffffff09}
+#channels .channel.selected{background:#303539!important;box-shadow:inset 2px 0 #b8ced7!important}
+#channels .channel .name{font-weight:550;font-size:13px}
+#channels .channel .meta,#channels .channel-num{color:#a0a7ad}
+#channels .channel .logo{box-shadow:none;filter:none}
+#screen #empty{background:radial-gradient(ellipse at 50% 42%,#161a1e,#070809 85%);box-shadow:inset 0 1px 14px #000}
+#screen #empty .mark{border:0;background:none;color:#aabac2;box-shadow:none}
+#screen #empty strong{font-weight:550;font-size:18px}
+#screen #empty small{color:#9aa3aa}
+body:not(.is-fullscreen) #receiverInfo{background:#191b1e;border:0;padding:12px 16px}
+.sat-box .sat-grid{grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto;align-items:center;gap:14px;font-size:12px}
+.sat-box :is(.sat-dollar,.sat-next,.sat-tags,.sat-net,.sat-arrow,.sat-meters,.sat-date,.sat-secondary,.sat-hours,.sat-source svg,.sat-source span:first-of-type){display:none!important}
+.sat-box .sat-event:not(.sat-next){display:block;border:0;padding:0;margin-top:4px;color:#a5acb2}
+.sat-box .sat-title{font-size:15px;font-weight:600}
+.sat-box .sat-source,.sat-box .sat-tech{grid-area:auto;color:#a8afb5;font-size:11px;line-height:1.6}
+.sat-box .sat-source b,.sat-box .sat-title .info-number{color:#c0d2db;background:none}
+.sat-box[data-state=idle] :is(.sat-tech,.info-number){display:none}
+.sat-box[data-state=idle] .sat-source{grid-column:3}
+#radioStage .radio-card,#radioStage[data-face] .radio-card{
+ --led:#c8d7dd;gap:9px;padding:11px 14px 14px;grid-template-rows:auto minmax(0,1fr) auto;
+ background:linear-gradient(165deg,#2b2e30,#1b1d1f 42%,#232527)!important;border:1px solid #070809;border-radius:11px;box-shadow:inset 0 1px #ffffff20,inset 0 -2px #0005}
+#radioStage[data-face=drive] .radio-card{grid-template-rows:auto minmax(0,1fr) auto auto}
+#radioStage .radio-card .fm-program{min-width:0}
+#radioStage .radio-card .fm-brand,#radioStage .radio-card .fm-brand b{color:#bcc1c5;font:600 10px 'Segoe UI',sans-serif;letter-spacing:1.6px;text-shadow:none}
+#radioStage .fm-brand svg{display:none}
+#radioStage .radio-card .fm-air,#radioStage #faceButton{color:#c5c9cc;font:500 12px 'Segoe UI',sans-serif;background:none;border:none;box-shadow:none;padding:5px 4px;letter-spacing:.1px}
+#radioStage #faceButton:hover{background:#ffffff0a}
+#radioStage #faceButton i{display:none}
+#radioStage .radio-card .fm-air i{box-shadow:none}
+#radioStage #radioDisplay{border:5px solid #0b0c0d;border-radius:8px;box-shadow:0 1px 0 #ffffff30,0 -1px #000,inset 0 3px 10px #0006;filter:brightness(var(--light,1)) saturate(.61);text-shadow:none}
+#radioStage #radioDisplay[data-theme=cyan]{--lcd-bg:radial-gradient(ellipse at 48% 46%,#c5d9d5,#a8c6c6 75%,#8bacae);--lcd-muted:#2c4549}
+#radioStage #radioDisplay:after{background:repeating-linear-gradient(0deg,#00000008 0 1px,transparent 1px 3px),linear-gradient(170deg,#fff1,transparent 45%)}
+#radioStage #radioDisplay .fm-tune{background:none;border:0;box-shadow:none}
+#radioStage #radioDisplay .fm-unit{border:0}
+#radioStage #radioDisplay .fm-spectrum-title{letter-spacing:1px;font-size:10px}
+#radioStage .radio-card .fm-controls{padding:3px 5px 3px 2px;gap:7px;border:0;background:none;box-shadow:none}
+#radioStage .radio-card .fm-controls button:not(#dial),#radioStage .radio-card .bank button{
+ color:#dde0e2;background:linear-gradient(#343739,#26282b)!important;border:1px solid #0c0d0e;border-radius:6px;box-shadow:inset 0 1px #ffffff17,0 1px 1px #0006;text-shadow:none}
+#radioStage .radio-card .fm-controls button:not(#dial):hover,#radioStage .radio-card .bank button:hover{background:#404345!important}
+#radioStage .radio-card .fm-controls button:not(#dial):active,#radioStage .radio-card .bank button.lit{background:#151719!important;box-shadow:inset 0 1px 4px #000a;color:#fff}
+#radioStage .radio-card .fm-controls svg{filter:none;width:16px;height:16px;stroke-width:1.6}
+#radioStage .radio-card #radioVolumeText{font:12px monospace;color:#bec4c6}
+#radioStage .radio-card #radioVolume{background:linear-gradient(90deg,#bfc8cc var(--volume),#47494c var(--volume))!important;height:3px;box-shadow:none}
+#radioStage #radioVolume::-webkit-slider-thumb{background:#cfd4d7;border:0;box-shadow:none;width:10px;height:10px}
+#radioStage #dial{background:conic-gradient(#8a9094,#44484c,#74797d,#292c2f,#939a9e,#42464b,#8a9094)!important;box-shadow:0 0 0 2px #101113,0 3px 5px #0009}
+#radioStage #dial:before{background:repeating-radial-gradient(circle,#ffffff06 0 .5px,transparent .5px 1.5px),linear-gradient(145deg,#474b4e,#232629)}
+#radioStage #dial:after{box-shadow:none;width:2px}
+#radioStage #dial i{opacity:.58;inset:-4px}
+#radioStage #dial[aria-pressed=true] i{opacity:0}
+#faceMenu{background:#202326;border:1px solid #414548;box-shadow:0 10px 28px #0008;border-radius:10px}
+#faceMenu div button,#faceMenu header button{background:none;box-shadow:none;border:0;border-radius:5px;color:#ccd0d3}
+#faceMenu div button:hover,#faceMenu div button[aria-pressed=true]{background:#35393c;border:0;color:white}
+#faceMenu div button i{box-shadow:none;filter:saturate(.5)}
+#faceMenu div button[aria-pressed=true]:after{content:'✓';margin-left:auto}
+#desk .deskFace{background:#101719;color:#c0d1d5;text-shadow:none}
+@container(max-width:550px){
+ #radioStage .radio-card{padding:8px 9px 11px;gap:6px}
+ #radioStage .radio-card .fm-brand b{display:none}
+ #radioStage .radio-card .fm-controls{gap:4px}
+ #radioStage #radioDisplay .fm-spectrum-title{letter-spacing:0;font-size:9px}
+}
+</style>
+<script>
+document.querySelector('.brand').insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2.5"/><path d="M8 20h8M7.5 10v1m3-4v7m3-6v5m3-4v3"/></svg>');
+for(const [id,d] of [['radioPrevious','M5 5v14M18 5 8 12l10 7z'],['radioForward','M19 5v14M6 5l10 7-10 7z']]){
+ const path=document.querySelector('#'+id+' path');path.setAttribute('d',d);path.style.strokeLinejoin='round';
+}
+</script>
+<style>
+#radioStage .radio-card .fm-program{display:block;min-width:0;padding:0;background:none;border:0;box-shadow:none}
+#radioStage .radio-card .fm-program>div:not(.fm-controls){display:none}
+#radioStage #radioDisplay .fm-digits{margin-bottom:4px}
+#radioStage .fm-air{cursor:help}
+</style>
+<script>
+(()=>{
+ const panel=document.querySelector('.fm-program'),status=document.querySelector('.fm-air');
+ panel.append(document.querySelector('.fm-controls'));
+ const details=()=>{status.title=['radioFormat','radioBitrate','radioBuffer'].map(id=>document.getElementById(id).textContent).filter(t=>t!=='—').join(' · ')};
+ status.addEventListener('pointerenter',details)
+})();
+</script>
 </body></html>
