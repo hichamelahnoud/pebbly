@@ -195,6 +195,36 @@ impl MediaCard {
         MediaCard { m, position, output, seeking, pages, page: MediaPage::Player, lyrics: None, show_lyrics: false, pinned: false }
     }
 }
+/// Right-aligned seven-segment readout. Shrink long hour fields to fit the glass.
+fn draw_lcd_time(ink: &Ink, time: &str, right: f32, top: f32, scale: f32, lit: [f32; 4]) -> Result<()> {
+    const MASKS: [u8; 10] = [0x3f,0x06,0x5b,0x4f,0x66,0x6d,0x7d,0x07,0x7f,0x6f];
+    let width: f32 = time.bytes().map(|b| if b == b':' { 8.0 } else { 18.0 }).sum();
+    let u = scale * (164.0 / width.max(1.0)).min(1.0);
+    let mut x = right - width * u;
+    let y = top + (scale - u) * 13.0;
+    for b in time.bytes() {
+        if b == b':' {
+            for dy in [7.0, 17.0] {
+                ink.rrect(rect(x + u, y + dy*u, 3.0*u, 3.0*u), 0.5*u, lit)?;
+            }
+            x += 8.0*u;
+            continue;
+        }
+        if !b.is_ascii_digit() { continue; }
+        let mask = MASKS[(b - b'0') as usize];
+        for (i, (dx, dy, w, h)) in [
+            (3.0,0.0,9.0,2.5), (12.0,3.0,2.5,9.0), (12.0,14.5,2.5,9.0),
+            (3.0,24.0,9.0,2.5), (0.0,14.5,2.5,9.0), (0.0,3.0,2.5,9.0), (3.0,12.0,9.0,2.5)
+        ].into_iter().enumerate() {
+            let color = if mask & (1 << i) != 0 { lit } else { white(0.055) };
+            ink.rrect(rect(x + dx*u, y + dy*u, w*u, h*u), 0.6*u, color)?;
+        }
+        x += 18.0*u;
+    }
+    Ok(())
+}
+
+
 
 /// Width of the app name on the media card: from 42 DIP up to 8 DIP before the output chip,
 /// which ends 16 DIP from the right edge of the 340 DIP card.
@@ -889,7 +919,10 @@ pub fn card_tint(c: &CardContent) -> Option<(windows::UI::Color, windows::UI::Co
         });
     }
     let CardContent::Media(card) = c else { return None };
-    let ([r0, g0, b0], [r1, g1, b1]) = media_gradient(card.m.accent);
+    let ([r0, g0, b0], [r1, g1, b1]) = match &card.page {
+        MediaPage::Player => ([50, 54, 58], [16, 18, 21]),
+        MediaPage::Output(_) => media_gradient(card.m.accent),
+    };
     let color = |a, r, g, b| windows::UI::Color { A: a, R: r, G: g, B: b };
     Some((color(215, r0, g0, b0), color(235, r1, g1, b1)))
 }
@@ -2313,29 +2346,48 @@ impl Painter<'_, '_> {
     fn media(&mut self, card: &MediaCard) -> Result<()> {
         let m = &card.m;
         let d = |v: f32| v * self.s.0;
-        let [ar, ag, ab] = m.accent;
-        // Cover band with the title over a scrim.
+        let (ar, ag, ab) = (135, 207, 224);
+        let ice = rgba(182, 233, 245, 1.0);
+        let muted = rgba(144, 182, 192, 1.0);
         let band = rect(d(12.0), d(12.0), d(316.0), d(176.0));
-        match &m.art {
-            Some(art) => {
-                let (aw, ah) = (m.art_size.0 as f32, m.art_size.1 as f32);
-                let src_h = aw * 176.0 / 316.0;
-                let src = D2D_RECT_F { left: 0.0, top: (ah - src_h) / 2.0, right: aw, bottom: (ah + src_h) / 2.0 };
-                self.ink.image_rounded(art, m.art_size, src, band, d(24.0))?;
-            }
-            None => {
-                self.ink.vgradient(band, d(24.0), rgba(ar, ag, ab, 0.55), rgba(ar, ag, ab, 0.2))?;
-                let initial: String = m.app_name.chars().take(1).collect();
-                let st = TextStyle::new(Face::Display, Weight::Bold, d(64.0), white(0.35)).centered();
-                self.ink.text(&initial, rect(d(12.0), d(12.0), d(316.0), d(130.0)), &st)?;
-            }
-        }
+        let screen = rect(d(16.0), d(16.0), d(308.0), d(168.0));
+        self.ink.rrect(band, d(20.0), rgba(5, 7, 9, 1.0))?;
+        self.ink.rrect_outline(band, d(20.0), d(1.0), white(0.20))?;
+        self.ink.vgradient(screen, d(16.0), rgba(24, 46, 54, 1.0), rgba(6, 17, 22, 1.0))?;
         let lyrics = card.lyrics.as_ref().filter(|_| card.show_lyrics);
         if let Some(view) = lyrics {
             self.lyrics(band, view)?;
         } else {
-            let scrim = rect(d(12.0), d(12.0 + 176.0 - 96.0), d(316.0), d(96.0));
-            self.ink.vgradient(scrim, d(24.0), [0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.55])?;
+            let art_box = rect(d(30.0), d(59.0), d(64.0), d(64.0));
+            if let Some(art) = &m.art {
+                let (aw, ah) = (m.art_size.0 as f32, m.art_size.1 as f32);
+                let side = aw.min(ah);
+                let src = rect((aw - side) * 0.5, (ah - side) * 0.5, side, side);
+                self.ink.image_rounded(art, m.art_size, src, art_box, d(5.0))?;
+            } else {
+                self.ink.rrect(art_box, d(5.0), white(0.06))?;
+                let initial: String = m.app_name.chars().take(1).collect();
+                self.ink.text(&initial, art_box, &TextStyle::new(Face::Display, Weight::Bold, d(26.0), ice).centered())?;
+            }
+            self.ink.rrect_outline(art_box, d(5.0), d(1.0), white(0.18))?;
+            let label = TextStyle::new(Face::Text, Weight::SemiBold, d(10.5), muted);
+            self.ink.text(if m.playing { "PLAY" } else { "PAUSE" }, rect(d(60.0), d(24.0), d(52.0), d(28.0)), &label)?;
+            let title = TextStyle::new(Face::Text, Weight::SemiBold, d(15.0), ice).wrap().ellipsis();
+            let artist = TextStyle::new(Face::Text, Weight::Regular, d(13.0), muted).ellipsis();
+            self.ink.text(&m.title, rect(d(107.0), d(if m.artist.is_empty() { 70.0 } else { 59.0 }), d(202.0), d(43.0)), &title)?;
+            self.ink.text(&m.artist, rect(d(107.0), d(102.0), d(202.0), d(21.0)), &artist)?;
+            self.ink.rrect(rect(d(30.0), d(134.0), d(280.0), d(1.0)), 0.0, white(0.15))?;
+            self.ink.text("DIGITAL AUDIO", rect(d(30.0), d(139.0), d(104.0), d(38.0)), &label)?;
+            let elapsed = m.timeline.filter(|t| t.end > t.start).and_then(|t| {
+                let position = card.position?;
+                let length = t.end - t.start;
+                Some(card.seeking.map_or(position - t.start, |f| (length as f32 * f) as i64).clamp(0, length))
+            });
+            if let Some(value) = elapsed {
+                draw_lcd_time(self.ink, &format_media_time(value), d(309.0), d(145.0), d(1.0), ice)?;
+            } else {
+                self.ink.text("– – : – –", rect(d(160.0), d(139.0), d(149.0), d(38.0)), &TextStyle::new(Face::Text, Weight::Regular, d(19.0), ice).trailing())?;
+            }
         }
         // The pin, across from the lyrics chip: pinned, the card stays open.
         let pin = rect(band.left + d(12.0), band.top + d(12.0), d(28.0), d(28.0));
@@ -2365,18 +2417,9 @@ impl Painter<'_, '_> {
                 self.ink.rrect(rect(x0 + i as f32 * (dot + gap), y, dot, dot), dot / 2.0, white(if i == page { 1.0 } else { 0.4 }))?;
             }
         }
-        let title = TextStyle::new(Face::Text, Weight::SemiBold, d(18.0), white(1.0)).ellipsis();
-        if lyrics.is_none() {
-            self.ink.text(&m.title, rect(d(28.0), d(12.0 + 176.0 - 58.0), d(284.0), d(26.0)), &title)?;
-        }
-        if !m.artist.is_empty() && lyrics.is_none() {
-            let artist = TextStyle::new(Face::Text, Weight::Regular, d(14.0), white(0.75)).ellipsis();
-            self.ink.text(&m.artist, rect(d(28.0), d(12.0 + 176.0 - 33.0), d(284.0), d(20.0)), &artist)?;
-        }
-
         // App badge and output chip.
         let badge = rect(d(16.0), d(204.0), d(20.0), d(20.0));
-        let app = crate::activities::media::app_accent(&m.app_id);
+        let app = [65, 74, 81];
         self.ink.rrect(badge, d(10.0), rgba(app[0], app[1], app[2], 1.0))?;
         let initial: String = m.app_name.chars().take(1).collect();
         self.ink.text(&initial, badge, &TextStyle::new(Face::Text, Weight::Bold, d(11.0), white(1.0)).centered())?;
@@ -2391,7 +2434,7 @@ impl Painter<'_, '_> {
         if let (Some(output), Some(text_w)) = (&card.output, chip_text_w) {
             let chip_w = text_w + d(44.0);
             let chip = rect(self.w - d(16.0) - chip_w, d(200.0), chip_w, d(28.0));
-            self.ink.rrect(chip, d(14.0), white(0.14))?;
+            self.ink.rrect(chip, d(6.0), white(0.08))?;
             let icon = if output.to_lowercase().contains("hoparl") { Icon::Speaker } else { Icon::Headphones };
             let glyph_st = TextStyle::new(Face::Icons, Weight::Regular, d(14.0), white(1.0)).centered();
             self.ink.text(&glyph(icon).to_string(), rect(chip.left + d(10.0), chip.top, d(16.0), d(28.0)), &glyph_st)?;
@@ -2417,7 +2460,8 @@ impl Painter<'_, '_> {
                 self.ink.rrect(rect(xp - d(6.0), y - d(6.0), d(12.0), d(12.0)), d(6.0), white(1.0))?;
                 let shown = card.seeking.map_or(position, |f| t.start + (duration * f) as i64);
                 let times = TextStyle::new(Face::Text, Weight::Regular, d(12.0), white(0.7)).tabular();
-                self.ink.text(&format_media_time(shown - t.start), rect(x0, d(256.0), d(80.0), d(18.0)), &times)?;
+                let left = if lyrics.is_some() { format_media_time(shown - t.start) } else { format!("-{}", format_media_time((t.end - shown).max(0))) };
+                self.ink.text(&left, rect(x0, d(256.0), d(80.0), d(18.0)), &times)?;
                 self.ink.text(&format_media_time(t.end - t.start), rect(x1 - d(80.0), d(256.0), d(80.0), d(18.0)), &times.trailing())?;
                 if m.can.seek {
                     *self.seek = Some((rect(x0 - d(8.0), d(228.0), x1 - x0 + d(16.0), d(32.0)), x0, x1));
@@ -2437,8 +2481,13 @@ impl Painter<'_, '_> {
             (236.0, Icon::Next, m.can.next, CardAction::Next),
         ] {
             let area = rect(d(x - 25.0), cy - d(25.0), d(50.0), d(50.0));
-            self.ink.rrect(area, d(25.0), white(0.14))?;
-            let st = TextStyle::new(Face::Icons, Weight::Regular, d(22.0), white(enabled(on))).centered();
+            let center = x == 170.0;
+            let radius = d(if center { 24.0 } else { 12.0 });
+            let key = rect(d(x - 23.0), cy - d(23.0), d(46.0), d(46.0));
+            self.ink.rrect(area, radius, rgba(6, 7, 9, 1.0))?;
+            self.ink.vgradient(key, radius - d(2.0), rgba(66, 70, 75, 1.0), rgba(29, 32, 36, 1.0))?;
+            self.ink.rrect_outline(key, radius - d(2.0), d(1.0), if center { muted } else { white(0.18) })?;
+            let st = TextStyle::new(Face::Icons, Weight::Regular, d(18.0), if center && on { ice } else { white(enabled(on)) }).centered();
             self.ink.text(&glyph(icon).to_string(), area, &st)?;
             self.hits.push((area, action));
         }

@@ -370,8 +370,8 @@ impl PillContent {
         }
         if crate::settings::top_island() { return (color(255, (4,4,5)), color(255, (4,4,5))); }
         match self {
-            PillContent::Media(m) => {
-                let ([r0, g0, b0], [r1, g1, b1]) = media_gradient(m.accent);
+            PillContent::Media(_) => {
+                let ([r0, g0, b0], [r1, g1, b1]) = media_gradient([145, 157, 170]);
                 (color(245, (r0, g0, b0)), color(250, (r1, g1, b1)))
             }
             // The followed team's goal floods the pill with its colour.
@@ -1941,17 +1941,21 @@ fn paint_buds(ink: &Ink, b: &BudsSnapshot, w: f32, h: f32, s: &Scale) -> Result<
 /// Cover (or the app's initial on its colour) and the three transport buttons.
 fn paint_media(ink: &Ink, m: &MediaSnapshot, w: f32, h: f32, s: &Scale) -> Result<()> {
     let d = |v: f32| v * s.0;
-    let circle = d(24.0);
+    let circle = d(22.0);
+    let glass_w = (w - d(media_text_right_dip() + 28.0)).max(d(6.0));
+    let glass = rect(d(30.0), d(3.0), glass_w, h - d(6.0));
+    ink.vgradient(glass, d(4.0), rgba(24, 46, 54, 1.0), rgba(6, 17, 22, 1.0))?;
+    ink.rrect_outline(glass, d(4.0), d(0.8), rgba(121, 169, 184, 0.35))?;
     let cy = ((h - circle) / 2.0).round();
-    let dst = rect(d(4.0), cy, circle, circle);
+    let dst = rect(d(5.0), cy, circle, circle);
     match &m.art {
         Some(art) => {
             let (aw, ah) = m.art_size;
-            ink.image_rounded(art, m.art_size, rect(0.0, 0.0, aw as f32, ah as f32), dst, circle / 2.0)?;
+            ink.image_rounded(art, m.art_size, rect(0.0, 0.0, aw as f32, ah as f32), dst, d(7.0))?;
         }
         None => {
-            let [r, g, b] = m.accent;
-            ink.rrect(dst, circle / 2.0, rgba(r, g, b, 1.0))?;
+            let [r, g, b] = [50, 63, 69];
+            ink.rrect(dst, d(7.0), rgba(r, g, b, 1.0))?;
             let initial: String = m.app_name.chars().take(1).collect();
             let st = TextStyle::new(Face::Text, Weight::Bold, d(12.0), white(1.0)).centered();
             ink.text(&initial, dst, &st)?;
@@ -1972,7 +1976,13 @@ fn paint_media(ink: &Ink, m: &MediaSnapshot, w: f32, h: f32, s: &Scale) -> Resul
         })
         .collect();
     for ((from_right, _), (icon, on)) in media_buttons().iter().zip(icons) {
-        let st = TextStyle::new(Face::Icons, Weight::Regular, d(16.0), enabled(on)).centered();
+        let main = matches!(icon, Icon::Play | Icon::Pause);
+        let key = rect(w - d(from_right + 11.5), (h - circle) / 2.0, d(23.0), circle);
+        let radius = if main { d(11.0) } else { d(6.0) };
+        ink.vgradient(key, radius, rgba(62, 67, 71, 1.0), rgba(27, 30, 33, 1.0))?;
+        ink.rrect_outline(key, radius, d(0.8), if main { rgba(144, 182, 192, 0.8) } else { white(0.16) })?;
+        let tint = if main && on { rgba(182, 233, 245, 1.0) } else { enabled(on) };
+        let st = TextStyle::new(Face::Icons, Weight::Regular, d(12.0), tint).centered();
         ink.text(&glyph(icon).to_string(), rect(w - d(from_right + 15.0), 0.0, d(30.0), h), &st)?;
     }
     Ok(())
@@ -2022,7 +2032,7 @@ fn paint_marquee(g: &Gfx, c: &Compositor, layer: &mut Layer, m: &MediaSnapshot, 
 fn marquee_text(m: &MediaSnapshot, s: &Scale) -> (TextStyle, TextStyle, String) {
     let d = |v: f32| v * s.0;
     let suffix = if m.artist.is_empty() || !crate::settings::current().media_pill_artist { String::new() } else { format!(" · {}", m.artist) };
-    (TextStyle::new(Face::Text, Weight::SemiBold, d(12.5), white(1.0)), TextStyle::new(Face::Text, Weight::Regular, d(12.5), white(0.7)), suffix)
+    (TextStyle::new(Face::Text, Weight::SemiBold, d(12.5), rgba(182, 233, 245, 1.0)), TextStyle::new(Face::Text, Weight::Regular, d(12.5), rgba(144, 182, 192, 1.0)), suffix)
 }
 
 /// The media pill as one still picture: its content, the waveform bars at `levels` and the
