@@ -57,7 +57,7 @@ const SWAP_SCALE: f32 = 0.94;
 const FADE_OUT_MS: i64 = 150;
 const FADE_IN_MS: i64 = 200;
 /// Media pill: title starts here; the three transport buttons sit at the right.
-const MEDIA_TEXT_X_DIP: f32 = 36.0;
+const MEDIA_TEXT_X_DIP: f32 = 14.0;
 const MEDIA_BUTTONS_DIP: [(f32, PillButton); 3] = [(80.0, PillButton::Prev), (50.0, PillButton::PlayPause), (20.0, PillButton::Next)];
 const MEDIA_PLAY_ONLY_DIP: [(f32, PillButton); 1] = [(22.0, PillButton::PlayPause)];
 
@@ -78,9 +78,9 @@ fn media_text_right_dip() -> f32 {
         _ => 100.0,
     }
 }
-/// Waveform bars between the cover and the title: three bars this wide, this far apart, from
+/// Waveform bars at the leading edge: three bars this wide, this far apart, from
 /// this tall (silence) to this tall (full scale). The title starts after them.
-const WAVE_X_DIP: f32 = 36.0;
+const WAVE_X_DIP: f32 = 13.0;
 const WAVE_BAR_DIP: f32 = 2.5;
 const WAVE_GAP_DIP: f32 = 2.0;
 const WAVE_MIN_DIP: f32 = 3.0;
@@ -89,7 +89,7 @@ const WAVE_MAX_DIP: f32 = 14.0;
 /// Where the media title starts: after the waveform bars when they are on.
 fn media_text_x_dip() -> f32 {
     if crate::settings::current().media_waveform {
-        WAVE_X_DIP + 3.0 * WAVE_BAR_DIP + 2.0 * WAVE_GAP_DIP + 4.5
+        WAVE_X_DIP + 3.0 * WAVE_BAR_DIP + 2.0 * WAVE_GAP_DIP + 8.0
     } else {
         MEDIA_TEXT_X_DIP
     }
@@ -1941,48 +1941,16 @@ fn paint_buds(ink: &Ink, b: &BudsSnapshot, w: f32, h: f32, s: &Scale) -> Result<
 /// Cover (or the app's initial on its colour) and the three transport buttons.
 fn paint_media(ink: &Ink, m: &MediaSnapshot, w: f32, h: f32, s: &Scale) -> Result<()> {
     let d = |v: f32| v * s.0;
-    let circle = d(22.0);
-    let glass_w = (w - d(media_text_right_dip() + 28.0)).max(d(6.0));
-    let glass = rect(d(30.0), d(3.0), glass_w, h - d(6.0));
-    ink.vgradient(glass, d(4.0), rgba(24, 46, 54, 1.0), rgba(6, 17, 22, 1.0))?;
-    ink.rrect_outline(glass, d(4.0), d(0.8), rgba(121, 169, 184, 0.35))?;
-    let cy = ((h - circle) / 2.0).round();
-    let dst = rect(d(5.0), cy, circle, circle);
-    match &m.art {
-        Some(art) => {
-            let (aw, ah) = m.art_size;
-            ink.image_rounded(art, m.art_size, rect(0.0, 0.0, aw as f32, ah as f32), dst, d(7.0))?;
-        }
-        None => {
-            let [r, g, b] = [50, 63, 69];
-            ink.rrect(dst, d(7.0), rgba(r, g, b, 1.0))?;
-            let initial: String = m.app_name.chars().take(1).collect();
-            let st = TextStyle::new(Face::Text, Weight::Bold, d(12.0), white(1.0)).centered();
-            ink.text(&initial, dst, &st)?;
-        }
-    }
     let enabled = |on: bool| white(if on { 1.0 } else { 0.35 });
-    let icons = [
-        (Icon::Prev, m.can.prev),
-        (if m.playing { Icon::Pause } else { Icon::Play }, m.can.play_pause),
-        (Icon::Next, m.can.next),
-    ];
-    let icons: Vec<(Icon, bool)> = media_buttons()
-        .iter()
-        .map(|(_, b)| match b {
-            PillButton::Prev => icons[0],
-            PillButton::Next => icons[2],
-            _ => icons[1],
-        })
-        .collect();
-    for ((from_right, _), (icon, on)) in media_buttons().iter().zip(icons) {
+    for &(from_right, button) in media_buttons() {
+        let (icon, on) = match button {
+            PillButton::Prev => (Icon::Prev, m.can.prev),
+            PillButton::Next => (Icon::Next, m.can.next),
+            _ => (if m.playing { Icon::Pause } else { Icon::Play }, m.can.play_pause),
+        };
         let main = matches!(icon, Icon::Play | Icon::Pause);
-        let key = rect(w - d(from_right + 11.5), (h - circle) / 2.0, d(23.0), circle);
-        let radius = if main { d(11.0) } else { d(6.0) };
-        ink.vgradient(key, radius, rgba(62, 67, 71, 1.0), rgba(27, 30, 33, 1.0))?;
-        ink.rrect_outline(key, radius, d(0.8), if main { rgba(144, 182, 192, 0.8) } else { white(0.16) })?;
         let tint = if main && on { rgba(182, 233, 245, 1.0) } else { enabled(on) };
-        let st = TextStyle::new(Face::Icons, Weight::Regular, d(12.0), tint).centered();
+        let st = TextStyle::new(Face::Icons, Weight::Regular, d(if main { 15.0 } else { 13.0 }), tint).centered();
         ink.text(&glyph(icon).to_string(), rect(w - d(from_right + 15.0), 0.0, d(30.0), h), &st)?;
     }
     Ok(())
@@ -2032,7 +2000,7 @@ fn paint_marquee(g: &Gfx, c: &Compositor, layer: &mut Layer, m: &MediaSnapshot, 
 fn marquee_text(m: &MediaSnapshot, s: &Scale) -> (TextStyle, TextStyle, String) {
     let d = |v: f32| v * s.0;
     let suffix = if m.artist.is_empty() || !crate::settings::current().media_pill_artist { String::new() } else { format!(" · {}", m.artist) };
-    (TextStyle::new(Face::Text, Weight::SemiBold, d(12.5), rgba(182, 233, 245, 1.0)), TextStyle::new(Face::Text, Weight::Regular, d(12.5), rgba(144, 182, 192, 1.0)), suffix)
+    (TextStyle::new(Face::Text, Weight::Medium, d(12.5), white(0.95)), TextStyle::new(Face::Text, Weight::Regular, d(12.5), rgba(144, 182, 192, 1.0)), suffix)
 }
 
 /// The media pill as one still picture: its content, the waveform bars at `levels` and the
