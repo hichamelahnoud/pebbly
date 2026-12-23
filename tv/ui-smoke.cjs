@@ -46,14 +46,17 @@ const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://lo
   assert.equal(await page.locator('#radioDisplay').getAttribute('data-theme'),id);
  }
  await chooseDisplay('drive');
- for(const [width,height] of [[560,470],[926,635],[1440,900],[720,578]]){
+ for(const [width,height] of [[560,470],[900,600],[926,635],[1440,900],[720,578]]){
   await page.setViewportSize({width,height});
   await page.waitForFunction(()=>{const wave=$('radioWave');return Math.abs(wave.width-wave.getBoundingClientRect().width*devicePixelRatio)<2});
   const layout=await page.evaluate(()=>{
    const rect=s=>document.querySelector(s).getBoundingClientRect().toJSON();
-   return {wave:rect('#radioWave'),scale:rect('.fm-scale'),display:rect('#radioDisplay'),digits:rect('#radioDigits'),clock:rect('#lcdTime svg')};
+   return {band:rect('#radioBand'),unit:rect('#radioUnit'),glyph:rect('#radioDigits svg'),line:rect('.fm-display-line'),wave:rect('#radioWave'),scale:rect('.fm-scale'),display:rect('#radioDisplay'),digits:rect('#radioDigits'),clock:rect('#lcdTime svg')};
   });
-  const {wave,scale,display,digits,clock}=layout;
+  const {wave,scale,display,digits,clock,glyph,line,band,unit}=layout;
+  assert.ok(band.width>0&&unit.width>0&&band.right<=digits.left&&unit.left>=digits.right,JSON.stringify(layout));
+  assert.ok(Math.abs(digits.left+digits.right-line.left-line.right)<3,JSON.stringify(layout));
+  if(width>=900)assert.ok(glyph.height>=60&&glyph.height>clock.height*1.45&&glyph.width>=30,JSON.stringify(layout));
   assert.ok(Math.abs(wave.left-scale.left)<2&&Math.abs(wave.right-scale.right)<2,JSON.stringify(layout));
   assert.ok(wave.height>=20&&wave.bottom<=scale.top+1&&scale.bottom<=display.bottom&&digits.bottom<=wave.top&&clock.width>35,JSON.stringify(layout));
  }
