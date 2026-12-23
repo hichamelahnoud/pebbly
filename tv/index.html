@@ -415,13 +415,15 @@ body[data-mode="radio"] .channel.selected{background:linear-gradient(100deg,#253
  <div class="brand">Pebbly Live</div>
  <div class="window-actions">
   <button class="window-button" id="sizeWindow" title="Maximize or restore" aria-label="Maximize or restore"><svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1.5"/></svg></button>
-  <button class="window-button close" id="closeWindow" title="Close" aria-label="Close"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+  <button class="window-button close" id="closeWindow" title="Hide · keep audio playing" aria-label="Hide player"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
  </div>
 </header>
 <nav class="tabs glass" id="tabs">
  <button id="tnt" class="tab active" aria-pressed="true">TNT</button>
  <button id="radio" class="tab" aria-pressed="false">Radio</button>
  <button id="iptv" class="tab" aria-pressed="false">IPTV</button>
+ <button class="tab" id="sleep" aria-pressed="false">☾ Sleep</button>
+ <button id="manage" title="Edit stations and channels" aria-label="Edit stations and channels"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7h6m4 0h8M3 17h11m4 0h3"/><circle cx="11" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/></svg></button>
  <input id="search" class="search" type="search" placeholder="Search channels" autocomplete="off">
 </nav>
 <div class="receiver"><main class="main-view"><div class="video-space"><section class="screen" id="screen">
@@ -631,7 +633,7 @@ body{background:linear-gradient(155deg,#252a31,#0b0e12 42%,#161a20)!important;bo
  const buttons=[];
  function refreshBank(){
   buttons.forEach((b,i)=>{
-   const ch=radios.find(r=>r.id===slots[i])||radios[i];
+   const ch=radios.find(r=>r.id===slots[i])||radios[i];b.disabled=!ch;if(!ch)return;
    b.title=ch.name+' • Shift + click to store current station';
    b.setAttribute('aria-label',b.title);b.classList.toggle('lit',active===ch)
   })
@@ -901,4 +903,23 @@ for(const [id,d] of [['radioPrevious','M5 5v14M18 5 8 12l10 7z'],['radioForward'
  status.addEventListener('pointerenter',details)
 })();
 </script>
+<link rel="stylesheet" href="live.css">
+<dialog id="library">
+ <div class="libHead"><strong>Stations &amp; channels</strong><button id="exitLib" aria-label="Close editor">×</button></div>
+ <div class="libRow"><select id="family" aria-label="Type"><option value="radio">Radio</option><option value="tnt">TV</option><option value="iptv">IPTV</option></select><select id="entry" aria-label="Station"></select><button id="createEntry">+ New</button></div>
+ <form id="editEntry">
+ <div class="libRow"><label>Name<input id="editName" required maxlength="80" dir="auto"></label><label id="fmField">FM · optional<input id="editFM" type="number" min="87.5" max="108" step="0.1"></label></div>
+ <label>Category<input id="editGroup" maxlength="60" dir="auto"></label>
+ <label>Logo URL<input id="editLogo" maxlength="2048" placeholder="https://…"></label>
+ <label>Streams · one URL per line, up to five<textarea id="editLinks" required rows="3" spellcheck="false"></textarea></label>
+ <output id="feedback" role="status"></output>
+ <div class="libRow"><button type="button" id="restore">Restore original</button><button type="button" id="deleteEntry">Delete</button><button id="commitEntry">Save</button></div>
+ </form>
+</dialog>
+<section id="dream">
+ <div id="view"><div id="landscape"></div><div class="caption"><small>PEBBLY &nbsp; / &nbsp; SLEEP</small><h1 id="sceneName"></h1></div>
+ <div id="transport"><button id="dreamPlay" aria-label="Play soundscape">▶</button><label>Volume<input id="master" aria-label="Sleep volume" type="range" value="50"></label><select id="dreamTimer" aria-label="Sleep timer"></select></div></div>
+ <aside><div id="choices"></div><div id="mix"></div><select id="melody" aria-label="Music"><option>Moon piano</option><option>Glass bells</option><option>Warm keys</option></select></aside>
+</section>
+<script src="live.js"></script>
 </body></html>

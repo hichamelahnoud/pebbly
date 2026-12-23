@@ -146,6 +146,7 @@ const TIMER_MATCH: usize = 10;
 /// The media pill's waveform: the output's level is read this often while media plays.
 const TIMER_METER: usize = 11;
 /// Every 2 s: is the taskbar still the one the pill lives in?
+const TIMER_RECEIVER: usize = 26;
 const TIMER_BAR_CHECK: usize = 12;
 /// Now Brief's wait after an unlock or the start: the lock screen's fade, then the weather.
 const TIMER_BRIEF_WAIT: usize = 14;
@@ -662,6 +663,7 @@ struct OutputUi {
 }
 
 pub struct App {
+    tv_audible: bool,
     tv_child: Option<std::process::Child>,
     notifications: crate::activities::notifications::Reader,
     compositor: Compositor,
@@ -972,6 +974,7 @@ impl App {
         });
         let output_watch = OutputWatch::start().inspect_err(|e| log(&format!("audio output watch: {e:?}"))).ok();
         let mut app = App {
+            tv_audible: false,
             tv_child: None,
             notifications: Default::default(),
             compositor: compositor.clone(),
@@ -1214,7 +1217,7 @@ impl App {
         }
         self.fullscreen = fullscreen;
         if fullscreen {
-            self.stop_tv();
+            self.receiver_command(1);
             self.hide_card_now()?;
             self.ui.pill_window.set_visible(false);
             self.note_pill(false, &format!("fullscreen: {}", foreground_exe().unwrap_or_default()));
@@ -1806,8 +1809,14 @@ impl App {
                 .find(|(h, _)| h.id == id)
                 .map(|(h, _)| PillContent::Headset { name: h.name.clone(), pct: h.pct }),
             ActivityKind::Shelf => (!self.shelf.is_empty()).then(|| self.shelf_pill(false)),
+            ActivityKind::Television if self.tv_audible => Some(PillContent::media(MediaSnapshot {
+                id: u32::MAX, app_id: "pebbly-tv.exe".into(), app_name: "Pebbly".into(),
+                title: "Pebbly Live".into(), artist: String::new(), playing: true,
+                timeline: None, can: Default::default(), shuffle: None, repeat: None,
+                art: None, art_size: (0, 0), accent: [92, 172, 237], changed_ms: 0,
+            })),
             ActivityKind::Television => Some(PillContent::App {
-                key: 0, title: "Live TV".into(), text: "Radio · IPTV".into(), status: String::new(),
+                key: 0, title: "Live TV".into(), text: "Radio · IPTV · Sleep".into(), status: String::new(),
                 icon: Some(AppIcon::Glyph(crate::render::icons::glyph(crate::render::icons::Icon::Monitor))),
                 accent: (91, 145, 218), ring: false,
             }),
@@ -2419,10 +2428,6 @@ impl App {
                 self.user_front = None;
             }
         }
-        // The TV's own media session must not replace the TV launcher while watching.
-        if self.tv_child.as_mut().is_some_and(|c| c.try_wait().ok().flatten().is_none()) {
-            self.user_front = Some((ActivityKind::Television, now));
-        }
         self.stack = stack_order(&self.presences(now), now, self.user_front);
         let hint = dragdrop::hover() == Some(DropZone::Pill);
         let front = if hint { Some(self.shelf_pill(true)) } else { self.stack.first().and_then(|k| self.pill_content(*k, now)) };
@@ -2553,7 +2558,7 @@ impl App {
     /// Runs the waveform's meter while playing media is on show, and flattens the bars when it
     /// stops (paused, another activity in front, the setting off).
     fn follow_waveform(&mut self) -> Result<()> {
-        let want = settings::current().media_waveform
+        let want = (settings::current().media_waveform || self.tv_audible && self.front_kind() == Some(ActivityKind::Television))
             && !self.fullscreen
             && matches!(&self.front, Some(PillContent::Media(m)) if m.playing);
         if want == self.meter_on {
@@ -3858,7 +3863,9 @@ impl App {
     /// One swipe (wheel, tilt wheel or touchpad) through the stack: the next (`step` > 0) or
     /// previous activity comes to the front, and an open activity card follows it.
     fn step_front(&mut self, step: i32) -> Result<()> {
-        let tv_open = self.tv_child.as_mut().is_some_and(|c| c.try_wait().ok().flatten().is_none());
+        let tv_open = self.receiver_window().is_some_and(|(h, _)| unsafe {
+            windows::Win32::UI::WindowsAndMessaging::IsWindowVisible(h).as_bool()
+        });
         let (from, card_open) = match (self.open, self.card_state) {
             (Some(OpenCard::Activity(kind)), CardState::Open | CardState::Opening) => (Some(kind), true),
             (Some(OpenCard::Brief), CardState::Open | CardState::Opening) => (self.front_kind(), true),
@@ -3871,7 +3878,7 @@ impl App {
         if Some(next) == from {
             return Ok(());
         }
-        self.stop_tv();
+        if tv_open { self.receiver_command(1); }
         self.user_front = Some((next, now_ms()));
         if next == ActivityKind::Television && card_open {
             self.hide_card_now()?;
@@ -4005,7 +4012,48 @@ impl App {
     }
 
     /// `by_pointer`: opened with the mouse, so it also closes when the mouse goes elsewhere.
+    fn receiver_window(&self) -> Option<(HWND, bool)> {
+        use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindowThreadProcessId};
+        let pid = self.tv_child.as_ref()?.id();
+        for (suffix, playing) in [("playing", true), ("idle", false)] {
+            let title = windows::core::HSTRING::from(format!("Pebbly Live {pid} {suffix}"));
+            unsafe {
+                if let Ok(hwnd) = FindWindowW(None, &title) {
+                    let mut owner = 0;
+                    GetWindowThreadProcessId(hwnd, Some(&mut owner));
+                    if owner == pid { return Some((hwnd, playing)); }
+                }
+            }
+        }
+        None
+    }
+
+    fn receiver_command(&self, command: usize) {
+        if let Some((hwnd, _)) = self.receiver_window() {
+            unsafe {
+                use windows::Win32::Foundation::{WPARAM, LPARAM};
+                let _ = windows::Win32::UI::WindowsAndMessaging::PostMessageW(
+                    Some(hwnd), 0x8000 + 371, WPARAM(command), LPARAM(0));
+            }
+        }
+    }
+
+    fn poll_receiver(&mut self) -> Result<()> {
+        let playing = if self.tv_child.as_mut().is_some_and(|c| matches!(c.try_wait(), Ok(None))) {
+            let Some((_, playing)) = self.receiver_window() else { return Ok(()) };
+            playing
+        } else {
+            self.stop_tv();
+            false
+        };
+        if playing == self.tv_audible { return Ok(()); }
+        self.tv_audible = playing;
+        if playing { self.user_front = Some((ActivityKind::Television, now_ms())); }
+        self.refresh()
+    }
+
     fn stop_tv(&mut self) {
+        unsafe { let _ = KillTimer(Some(self.main.hwnd), TIMER_RECEIVER); }
         if let Some(mut child) = self.tv_child.take() {
             let _ = child.kill();
             let _ = child.wait();
@@ -4084,8 +4132,10 @@ impl App {
 
     fn toggle_tv(&mut self) -> Result<()> {
         if self.tv_child.as_mut().is_some_and(|c| c.try_wait().ok().flatten().is_none()) {
-            self.stop_tv();
-            return Ok(());
+            self.hide_card_now()?;
+            self.receiver_command(0);
+            self.user_front = Some((ActivityKind::Television, now_ms()));
+            return self.refresh();
         }
         self.stop_tv();
         self.hide_card_now()?;
@@ -4097,7 +4147,11 @@ impl App {
                 .env("PEBBLY_RADIO_WEATHER_FILE", weather_path)
                 .args([std::process::id().to_string(), (pill.x + pill.w / 2).to_string(), pill.y.to_string(),
                     (self.ui.pill_window.input.0 as isize).to_string()]).spawn() {
-                Ok(child) => self.tv_child = Some(child),
+                Ok(child) => {
+                    self.tv_child = Some(child);
+                    self.user_front = Some((ActivityKind::Television, now_ms()));
+                    unsafe { SetTimer(Some(self.main.hwnd), TIMER_RECEIVER, 500, None); }
+                },
                 Err(e) => {
                     log(&format!("TV host failed: {e}"));
                     unsafe { windows::Win32::UI::WindowsAndMessaging::MessageBoxW(None,
@@ -4268,6 +4322,7 @@ impl App {
                 set_autostart(s.autostart)
             }
             MENU_SETTINGS => {
+                if settings::top_island() { return self.toggle_tv(); }
                 open_settings();
                 Ok(())
             }
@@ -4357,6 +4412,7 @@ impl App {
             UiEvent::Pill(PillEvent::Click { x }) => {
                 let button = if self.card_state == CardState::Closed { self.ui.pill.button_at(x) } else { None };
                 match (self.front_kind(), button) {
+                    (Some(ActivityKind::Television), _) => self.toggle_tv(),
                     (Some(kind), Some(PillButton::Toggle)) => {
                         self.toggle_pause(kind);
                         self.refresh()
@@ -4503,11 +4559,13 @@ impl App {
             },
             // A right-click on the pill opens the settings of what it shows; the tray keeps the menu.
             UiEvent::Pill(PillEvent::RightClick) => {
+                if settings::top_island() { return self.menu(); }
                 open_settings_at(self.front_kind().map(settings_page_for));
                 Ok(())
             }
             UiEvent::Tray { right: true } => self.menu(),
             UiEvent::Tray { right: false } if settings::current().tray_left_click == TrayClick::Settings => {
+                if settings::top_island() { return self.toggle_tv(); }
                 open_settings();
                 Ok(())
             }
@@ -4538,6 +4596,7 @@ impl App {
             UiEvent::Timer(TIMER_REBUILD) => self.rebuild_or_retry(),
             // Explorer restarted: move into the new taskbar as soon as it exists. Its TaskbarCreated
             // comes only once it takes tray icons, 8 to 45 s later here.
+            UiEvent::Timer(TIMER_RECEIVER) => self.poll_receiver(),
             UiEvent::Timer(TIMER_BAR_CHECK) if taskbar::find_taskbar() != Some(self.ui.bar) => {
                 log("taskbar: a new one");
                 self.rebuild_or_retry()

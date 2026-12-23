@@ -65,7 +65,7 @@ internal sealed class TvWindow : Form
         int y = Math.Max(screen.Top, Math.Min(top, screen.Bottom - targetHeight - 8));
         int x = Math.Max(screen.Left + 8, Math.Min(center - width / 2, screen.Right - width - 8));
 
-        Text = "Pebbly Live"; FormBorderStyle = FormBorderStyle.None;
+        Text = PlayerTitle(false); FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
         AutoScaleMode = AutoScaleMode.None; BackColor = Color.FromArgb(16, 18, 22);
         Padding = System.Windows.Forms.Padding.Empty;
@@ -89,6 +89,7 @@ internal sealed class TvWindow : Form
                 if (IsDisposed) return;
                 await web.EnsureCoreWebView2Async(env);
                 if (IsDisposed) return;
+                web.CoreWebView2.IsDocumentPlayingAudioChanged += (sender, ev) => Text = PlayerTitle(web.CoreWebView2.IsDocumentPlayingAudio);
                 web.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
                 web.CoreWebView2.Settings.AreDevToolsEnabled = false;
                 web.CoreWebView2.Settings.AreHostObjectsAllowed = false;
@@ -121,7 +122,7 @@ internal sealed class TvWindow : Form
                     if (command == "exit-fullscreen" && fullScreen) ToggleFullscreen();
                     if (command == "resize-bottom-right" && !fullScreen && WindowState == FormWindowState.Normal) { ReleaseCapture(); SendMessage(Handle, WM_NCLBUTTONDOWN, new IntPtr(HTBOTTOMRIGHT), IntPtr.Zero); }
                     if (command == "drag") { ReleaseCapture(); SendMessage(Handle, WM_NCLBUTTONDOWN, new IntPtr(HTCAPTION), IntPtr.Zero); }
-                    if (command == "close") Close();
+                    if (command == "close") Background();
                 };
                 web.CoreWebView2.NavigationCompleted += (sender, ev) => {
                     if (ev.IsSuccess) { status.Visible = false; web.Visible = true; }
@@ -147,12 +148,27 @@ internal sealed class TvWindow : Form
             }
         };
         life.Tick += (s,e) => {
-            try { if (Process.GetProcessById(parentPid).HasExited || (!fullScreen && !IsWindowVisible(pill))) Close(); }
+            try {
+                using (var parent = Process.GetProcessById(parentPid)) {
+                    if (parent.HasExited) { Close(); return; }
+                }
+                if (Visible && !fullScreen && !IsWindowVisible(pill)) Background();
+            }
             catch { Close(); }
         };
         life.Start();
-        KeyPreview = true; KeyDown += (s,e) => { if (e.KeyCode == Keys.Escape) { if (fullScreen) { ToggleFullscreen(); e.Handled = true; e.SuppressKeyPress = true; } else Close(); } };
+        KeyPreview = true; KeyDown += (s,e) => { if (e.KeyCode == Keys.Escape) { if (fullScreen) { ToggleFullscreen(); e.Handled = true; e.SuppressKeyPress = true; } } };
         RoundCorners();
+    }
+
+    // The parent locates this particular companion even when hidden.
+    readonly int receiverId = Process.GetCurrentProcess().Id;
+    string PlayerTitle(bool audible) => "Pebbly Live " + receiverId + (audible ? " playing" : " idle");
+
+    void Background()
+    {
+        if (fullScreen) ToggleFullscreen();
+        Hide();
     }
 
     void ToggleSize()
@@ -200,6 +216,12 @@ internal sealed class TvWindow : Form
 
     protected override void WndProc(ref Message m)
     {
+        if (m.Msg == 0x8000 + 371) {
+            if (m.WParam.ToInt32() == 1 || Visible) Background();
+            else { Show(); Activate(); web.Focus(); }
+            return;
+        }
+        if (m.Msg == 0x0010 && Visible) { Background(); return; }
         base.WndProc(ref m);
         if (m.Msg != WM_NCHITTEST || fullScreen || WindowState != FormWindowState.Normal || frame < 16) return;
         Point p = PointToClient(Cursor.Position);

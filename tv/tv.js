@@ -115,6 +115,7 @@ function showDigits(value,stationName=false){
   root.append(svg)
  }
 }
+const fmPosition=mhz=>(Math.round(mhz*10)-875)/205*100+'%';
 function radioStation(ch,url){
  const frequency=ch?.name.match(/^(.*?)\s+-\s+([0-9.]+\s*FM)$/i), f=frequency?parseFloat(frequency[2]):NaN;
  const name=frequency?frequency[1]:(ch?.name||'Choose a station'),logo=$('radioLogo');
@@ -127,7 +128,7 @@ function radioStation(ch,url){
  $('radioBand').textContent=ch&&!frequency?'NET':'FM';$('radioUnit').textContent=ch&&!frequency?'':'MHz';
  showDigits(frequency?f.toFixed(1):ch?name:'--.-',!!ch&&!frequency);
  $('radioPreset').textContent=ch?String(radios.indexOf(ch)+1).padStart(2,'0'):'--';$('lcdMode').textContent=ch&&!frequency?'NET':'FM';
- $('fmNeedle').style.display=Number.isFinite(f)?'block':'none';$('fmNeedle').style.left=Number.isFinite(f)?Math.max(0,Math.min(100,(f-87.5)/20.5*100))+'%':'0';
+ $('fmNeedle').style.display=f>=87.5&&f<=108?'block':'none';$('fmNeedle').style.left=Number.isFinite(f)?fmPosition(f):'0';
  $('radioNow').textContent=ch?name:'Select a station to listen';
  $('radioDetail').textContent=ch?'Internet radio · '+(ch.group||'Live audio'):'Live internet broadcast';
  $('radioFormat').textContent=url?(/\.m3u8(?:[?#]|$)/i.test(url)?'HLS':/\.aac(?:[?#]|$)/i.test(url)?'AAC':/\.mp3(?:[?#]|$)/i.test(url)?'MP3':'Internet audio'):'—';
@@ -149,7 +150,7 @@ function enableRadioAnalysis(){
  if(!radioContext){
   try{
    const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;
-   radioContext=new C();radioAnalyser=radioContext.createAnalyser();radioAnalyser.fftSize=2048;radioAnalyser.smoothingTimeConstant=.66;radioAnalyser.minDecibels=-88;radioAnalyser.maxDecibels=-12;
+   radioContext=new C();radioAnalyser=radioContext.createAnalyser();radioAnalyser.fftSize=4096;radioAnalyser.smoothingTimeConstant=.55;radioAnalyser.minDecibels=-88;radioAnalyser.maxDecibels=-12;
    radioContext.createMediaElementSource(analysisAudio).connect(radioAnalyser);radioAnalyser.connect(radioContext.destination);
    radioBins=new Float32Array(radioAnalyser.frequencyBinCount);
   }catch{if(radioContext)radioContext.close().catch(()=>{});radioContext=null;radioAnalyser=null;return false}
@@ -157,28 +158,46 @@ function enableRadioAnalysis(){
  if(radioContext.state==='suspended')radioContext.resume().catch(()=>{});
  return !!radioAnalyser;
 }
-const spectrumPeaks=new Float32Array(56);
+const spectrumPeaks=new Float32Array(96),levels=new Float32Array(96),holds=new Float64Array(96);
+let spectrumTime=0;
 function paintSpectrum(live=false){
- const c=$('radioWave'),ctx=c.getContext('2d'),w=c.width,h=c.height,cols=spectrumPeaks.length,step=w/cols;
- const pixel=Math.min(3,window.devicePixelRatio||1);ctx.clearRect(0,0,w,h);
- // An actual log-frequency display, covering the audible band rather than the full FFT.
+ const c=$('radioWave'),ctx=c.getContext('2d'),w=c.width,h=c.height;
+ const d=Math.min(3,devicePixelRatio||1),cols=Math.min(96,Math.max(24,Math.floor(w/(7*d))));
+ const t=performance.now(),dt=Math.min(.1,(t-spectrumTime)/1000);spectrumTime=t;
+ ctx.clearRect(0,0,w,h);
  if(live)radioAnalyser.getFloatFrequencyData(radioBins);
- const hzPerBin=live?radioContext.sampleRate/radioAnalyser.fftSize:1;
- const limit=live?Math.min(14000,radioContext.sampleRate/2):14000;
- ctx.strokeStyle=spectrumGrid;ctx.lineWidth=pixel;
- for(const y of [h*.25,h*.5,h*.75]){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+ else {levels.fill(0);spectrumPeaks.fill(0);holds.fill(0)}
+ const bin=live?radioContext.sampleRate/radioAnalyser.fftSize:1;
+ const high=live?Math.min(14000,radioContext.sampleRate/2):14000;
+ const row=Math.max(2,Math.round(h/Math.max(6,Math.min(24,Math.round(h/(4*d))))));
+ const rows=Math.max(1,Math.floor((h-2*d)/row)),gap=Math.max(1,Math.round(d));
+ ctx.fillStyle=spectrumGrid;
+ for(let i=1;i<4;i++)ctx.fillRect(0,Math.round(h*i/4),w,gap);
+ // Fractional bin overlap keeps narrow bass bands from sharing identical peaks.
  for(let i=0;i<cols;i++){
-  let level=0;
+  const x=Math.round(i*w/cols),width=Math.max(1,Math.round((i+1)*w/cols)-x-gap);
   if(live){
-   const lo=55*Math.pow(limit/55,i/cols),hi=55*Math.pow(limit/55,(i+1)/cols);
-   const a=Math.min(radioBins.length-1,Math.max(1,Math.floor(lo/hzPerBin))),b=Math.min(radioBins.length,Math.max(a+1,Math.ceil(hi/hzPerBin)));
-   let db=-100;for(let j=a;j<b;j++)db=Math.max(db,radioBins[j]);
-   level=Math.pow(Math.max(0,Math.min(1,(db+85)/73)),1.35);
+   const lo=55*(high/55)**(i/cols)/bin,hi=55*(high/55)**((i+1)/cols)/bin;
+   let energy=0;
+   for(let j=Math.floor(lo);j<Math.ceil(hi)&&j<radioBins.length;j++){
+    const weight=Math.min(j+1,hi)-Math.max(j,lo);
+    energy+=weight*10**(radioBins[j]/10);
+   }
+   const db=10*Math.log10(energy/(hi-lo)+1e-12);
+   const target=Math.max(0,Math.min(1,(db+86+9*i/cols)/72));
+   levels[i]+=(target-levels[i])*(1-Math.exp(-dt*(target>levels[i]?36:8)));
+   if(levels[i]>=spectrumPeaks[i]){spectrumPeaks[i]=levels[i];holds[i]=t+180}
+   else if(t>holds[i])spectrumPeaks[i]=Math.max(levels[i],spectrumPeaks[i]-dt*.62);
   }
-  const height=Math.max(2*pixel,level*(h-5*pixel));const x=Math.round(i*step+pixel),bw=Math.max(1,Math.floor(step-2*pixel));
-  ctx.fillStyle=spectrumColor;ctx.globalAlpha=live&&level>.015?.93:.16;for(let y=h-2*pixel;y>=h-height;y-=4*pixel)ctx.fillRect(x,Math.round(y-2*pixel),bw,Math.max(1,Math.round(2*pixel)));
-  spectrumPeaks[i]=live?Math.max(level,spectrumPeaks[i]-.025):0;
-  if(live&&spectrumPeaks[i]>.03){ctx.globalAlpha=.72;ctx.fillStyle=spectrumColor;ctx.fillRect(x,Math.round(h-2*pixel-spectrumPeaks[i]*(h-5*pixel)),bw,Math.max(1,Math.round(pixel)))}
+  const n=Math.round(levels[i]*rows);
+  ctx.fillStyle=spectrumColor;
+  for(let j=0;j<rows;j++){
+   ctx.globalAlpha=j<n?.95-j/rows*.18:.055;
+   ctx.fillRect(x,h-(j+1)*row,width,Math.max(1,row-gap));
+  }
+  if(spectrumPeaks[i]>.035){
+   ctx.globalAlpha=.94;ctx.fillRect(x,Math.max(0,Math.round(h-spectrumPeaks[i]*rows*row-gap*2)),width,gap);
+  }
  }
  ctx.globalAlpha=1;
 }
@@ -316,9 +335,10 @@ function render(){
  root.scrollTop=scroll;$('channelCount').textContent=root.children.length;updateReceiver();
 }
 function setMode(value){
- if(value===mode)return;clear();active=null;mode=value;document.body.dataset.mode=value;
- for(const id of ['tnt','radio','iptv']){$(id).classList.toggle('active',id===value);$(id).setAttribute('aria-pressed',String(id===value))}
+ if(value===mode)return;if(mode==='sleep')window.stopDream();clear();active=null;mode=value;document.body.dataset.mode=value;
+ for(const id of ['tnt','radio','iptv','sleep']){$(id).classList.toggle('active',id===value);$(id).setAttribute('aria-pressed',String(id===value))}
  $('editor').hidden=value!=='iptv';$('search').value='';$('emptyTitle').textContent=value==='radio'?'Live radio':'Live TV';$('emptyHint').textContent=value==='radio'?'Choose a station on the right':'Choose a channel on the right';say('');render();$('channels').scrollTop=0;
+ if(value==='sleep'){$('noise').hidden=true;return}
  if(value==='radio'){applyRadioTheme(currentRadioTheme,false);radioStation(null);$('radioStage').hidden=false;$('empty').hidden=true;$('noise').hidden=true;radioUI('idle')}
 }
 $('search').addEventListener('input',()=>{render();$('channels').scrollTop=0});
@@ -374,9 +394,9 @@ $('import').onchange=async e=>{
 };
 let wheel=0,last=0;
 $('tabs').addEventListener('wheel',e=>{e.preventDefault();const now=Date.now();if(now-last<180)return;wheel+=e.deltaY;if(Math.abs(wheel)<35)return;window.chrome?.webview?.postMessage(wheel>0?'next':'previous');wheel=0;last=now},{passive:false});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.fullscreenElement)document.exitFullscreen();else if(document.body.classList.contains('is-fullscreen'))hostCommand('exit-fullscreen');else hostCommand('close')}else if(e.key==='F11'){e.preventDefault();$('screenFull').click()}else if(e.key==='i'&&!e.target.matches('input,textarea'))showOsd()});
+document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;if(e.key==='Escape'){if(document.fullscreenElement)document.exitFullscreen();else if(document.body.classList.contains('is-fullscreen'))hostCommand('exit-fullscreen');else hostCommand('close')}else if(e.key==='F11'&&mode!=='sleep'){e.preventDefault();$('screenFull').click()}else if(e.key==='i'&&!e.target.matches('input,textarea'))showOsd()});
 const canvas=$('noise'),ctx=canvas.getContext('2d');
-function noise(){if(document.hidden||$('noise').hidden)return;const img=ctx.createImageData(canvas.width,canvas.height);for(let i=0;i<img.data.length;i+=4){const n=24+Math.random()*72;img.data[i]=n;img.data[i+1]=n+2;img.data[i+2]=n+6;img.data[i+3]=255}ctx.putImageData(img,0,0)}
+function noise(){if(document.hidden||mode==='sleep'||$('noise').hidden)return;const img=ctx.createImageData(canvas.width,canvas.height);for(let i=0;i<img.data.length;i+=4){const n=24+Math.random()*72;img.data[i]=n;img.data[i+1]=n+2;img.data[i+2]=n+6;img.data[i+3]=255}ctx.putImageData(img,0,0)}
 render();
 function resizeRadioSpectrum(){
  const c=$('radioWave'),r=c.getBoundingClientRect();if(!r.width||!r.height)return;

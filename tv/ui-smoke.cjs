@@ -5,7 +5,7 @@ function tone(){const rate=16000,seconds=12,n=rate*seconds,b=Buffer.alloc(44+n*2
 const root=path.resolve('tv');
 const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://localhost').pathname;const p=path.join(root,name==='/'?'index.html':name);if(!p.startsWith(root)){res.writeHead(403);return res.end()}fs.readFile(p,(err,buf)=>{res.writeHead(err?404:200,{'Content-Type':p.endsWith('.js')?'text/javascript':'text/html'});res.end(err?'':buf)})});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;try{
- browser=await chromium.launch({headless:true,channel:'msedge'});const page=await browser.newPage({viewport:{width:720,height:578}});const errors=[];
+ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME,channel:process.env.CHROME?undefined:'msedge'});const page=await browser.newPage({viewport:{width:720,height:578}});const errors=[];
  await page.addInitScript(()=>{window.__commands=[];window.chrome=window.chrome||{};window.chrome.webview={postMessage:m=>window.__commands.push(m),addEventListener:(type,cb)=>{if(type==='message')window.__hostMessage=cb}}});
  await page.route('https://example.com/a.png',route=>route.fulfill({
   contentType:'image/png',
@@ -27,6 +27,10 @@ const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://lo
  assert.equal(await page.locator('#radioSpectrumState').textContent(),'Live FFT');
  assert.equal(await page.locator('.fm-display #radioWave').count(),1);
  assert.equal(await page.locator('.fm-display #radioName').count(),1);
+ assert.equal(await page.locator('.fm-ticks i').count(),206);
+ assert.equal(await page.evaluate(()=>$('fmNeedle').style.left===document.querySelector('.fm-ticks').children[7].style.left),true);
+ await page.locator('#closeWindow').click();
+ assert.equal(await page.evaluate(()=>audio.paused),false);
  assert.equal(await page.locator('#radioPreset').textContent(),'03');
  assert.ok(await page.locator('#radioDigits .seg-ghost').count()>0);
  assert.equal(await page.locator('#radioDigits .seg-ghost').first().evaluate(e=>getComputedStyle(e).opacity),'0.16');
@@ -81,5 +85,22 @@ const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://lo
  await page.locator('#import').setInputFiles({name:'channels.m3u',mimeType:'text/plain',buffer:Buffer.from('#EXTM3U\n#EXTINF:-1 tvg-logo="https://example.com/a.png",الأولى\nhttps://example.com/a.m3u8\n#EXTINF:-1,الثانية\nhttps://example.com/b.m3u8')});
  await page.waitForFunction(()=>document.querySelectorAll('.channel').length===2);assert.equal(await page.locator('.channel .logo').first().getAttribute('src'),'https://example.com/a.png');
  await page.locator('#tnt').click();assert.equal(await page.locator('.channel').count(),16);await page.locator('#tabs').hover();await page.mouse.wheel(0,120);await page.waitForFunction(()=>window.__commands.includes('next'));
+ await page.click('#manage');await page.selectOption('#family','radio');
+ await page.fill('#editName','Test radio');await page.fill('#editFM','98.1');
+ await page.fill('#editLinks','https://example.com/a.mp3');
+ await page.click('#commitEntry');assert.equal(await page.textContent('#feedback'),'Saved');
+ await page.reload();await page.click('#radio');
+ assert.equal(await page.locator('.channel[aria-label="Test radio - 98.1 FM"]').count(),1);
+ await page.click('#manage');await page.click('#restore');await page.click('#exitLib');
+ await page.click('#sleep');assert.ok(await page.isVisible('#dream'));
+ assert.equal(await page.locator('#choices button').count(),10);
+ await page.click('#dreamPlay');
+ for(const b of await page.locator('#choices button').all())await b.click();
+ assert.equal(await page.textContent('#sceneName'),'Window lights');
+ await page.selectOption('#melody',{index:1});
+ await page.selectOption('#dreamTimer',{index:1});
+ assert.equal(await page.inputValue('#sleepTime'),'15 min');
+ await page.click('#closeWindow');assert.equal(await page.getAttribute('#dreamPlay','aria-label'),'Pause soundscape');
+ await page.click('#radio');assert.equal(await page.getAttribute('#dreamPlay','aria-label'),'Play soundscape');
  assert.deepEqual(errors,[]);console.log('PASS: numbered receiver guide, fullscreen command, 42 radio stations and IPTV.');
 }finally{if(browser)await browser.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1});

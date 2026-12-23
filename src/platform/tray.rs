@@ -119,14 +119,10 @@ pub fn show_menu(owner: HWND, autostart: bool, match_items: bool, update: Option
     unsafe {
         let Ok(menu) = CreatePopupMenu() else { return 0 };
         let _ = AppendMenuW(menu, MF_STRING, MENU_WEATHER as usize, w!("Weather"));
-        let _ = AppendMenuW(menu, MF_STRING, MENU_TELEVISION as usize, w!("TV / Radio / IPTV"));
-        let _ = AppendMenuW(menu, MF_STRING, MENU_NOTIFICATIONS as usize, w!("Enable notification previews"));
-        let _ = AppendMenuW(menu, MF_STRING, MENU_DISABLE_NOTIFICATIONS as usize, w!("Disable notification previews"));
-        let _ = AppendMenuW(menu, MF_STRING, MENU_SYSTEM_NOTIFICATIONS as usize, w!("Windows notification center"));
+        let _ = AppendMenuW(menu, MF_STRING, MENU_TELEVISION as usize, w!("Pebbly Live · TV / Radio / IPTV / Sleep"));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
         let check = if autostart { MF_CHECKED } else { MF_UNCHECKED };
         let _ = AppendMenuW(menu, MF_STRING | check, MENU_AUTOSTART as usize, &HSTRING::from(tr("Windows ile başlat")));
-        let _ = AppendMenuW(menu, MF_STRING, MENU_SETTINGS as usize, &HSTRING::from(tr("Ayarlar…")));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
         let _ = AppendMenuW(menu, MF_STRING, MENU_QUIT as usize, &HSTRING::from(tr("Çıkış")));
         let mut p = POINT::default();

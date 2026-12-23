@@ -1,0 +1,60 @@
+#radioDisplay .fm-ticks{position:relative;background:none!important;mask-image:none!important;container-type:inline-size;overflow:visible}
+.fm-ticks i{position:absolute;top:0;width:1px;height:4px;opacity:.48;background:var(--lcd-ink);transform:translateX(-50%)}
+.fm-ticks i.half{height:7px;opacity:.75}
+.fm-ticks i.major{height:11px;opacity:1}
+#fmNeedle{transform:translateX(-50%);z-index:1}
+#radioDisplay[data-station-type=online] .fm-scale{visibility:hidden}
+@container(max-width:420px){.fm-ticks .minor{display:none}}
+@container(max-width:320px){.fm-labels span:nth-child(odd):not(:first-child):not(:last-child){display:none}}
+#manage,#library button,#dream button{border:none;color:inherit;background:#ffffff0b;border-radius:7px;box-shadow:none;cursor:pointer}
+#manage{display:grid;place-items:center;color:#c9d3e1;width:32px;height:30px;order:5}
+#tabs #search{min-width:0;width:clamp(75px,22vw,215px)}
+#tabs #sleep{color:#bdc2ee}
+#tabs #sleep.active:after{background:#bab6f4}
+@media(max-width:680px){#tabs .tab{min-width:0;padding:0 10px}.brand{font-size:12px}#windowDrag{gap:2px}}
+#library{width:min(480px,94vw);max-height:94vh;overflow:auto;background:#171b20;color:#eef3fb;border:1px solid #ffffff24;border-radius:16px;padding:18px;font:13px 'Segoe UI',sans-serif}
+#library::backdrop{background:#000a}
+.libHead,.libRow{display:flex;gap:9px;align-items:center;justify-content:space-between}
+.libHead{font-size:16px;margin-bottom:14px}
+#library label{display:grid;color:#abb7ca;font-size:12px;gap:4px;flex:1;min-width:0;margin-top:10px}
+#library [hidden]{display:none}
+#library #fmField{flex:0 0 104px}
+#library :is(input,textarea,select),#dream select{min-width:0;border:1px solid #ffffff1e;border-radius:6px;padding:7px;background:#10131b;color:#edf2ff;font:13px 'Segoe UI',sans-serif}
+#library :is(input,textarea){width:100%;resize:vertical}
+#entry{flex:1}
+#library button{padding:8px 13px}
+#library #commitEntry{background:#2a69bf;margin-left:auto}
+#library output{display:block;color:#a0caff;margin:10px 0}
+#library button:hover,#manage:hover,#dream button:hover{background:#ffffff21}
+#dream{display:none}
+body[data-mode=sleep] :is(.receiver,#search,#pin){display:none!important}
+body[data-mode=sleep] #dream{display:grid;grid-template-columns:1fr clamp(174px,27%,248px);gap:10px;flex:1;min-height:0;color:#f0f0ff}
+#view{position:relative;isolation:isolate;overflow:hidden;border-radius:14px;background:#242344}
+#landscape,#landscape svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.caption{padding:22px;text-shadow:0 2px 10px #141431aa}
+.caption small{letter-spacing:3px;font-size:10px}
+.caption h1{margin:4px 0;font:normal clamp(26px,4.5vw,48px) Georgia,serif}
+#transport{position:absolute;bottom:14px;left:4%;right:4%;background:#101326c9;display:flex;align-items:center;gap:13px;padding:10px 14px;border-radius:40px}
+#dream #dreamPlay{width:40px;height:40px;border-radius:50%;background:#ece7ff;color:#373351;font-size:15px;flex:none}
+#dream label{display:flex;gap:9px;font-size:12px;align-items:center;color:#dfdff7;min-width:0;flex:1}
+#dream input{accent-color:#c2bafa;width:100%;min-width:0;height:4px;cursor:pointer}
+#dream aside{overflow:auto;padding:4px;scrollbar-width:thin;scrollbar-color:#494865 transparent}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#choices button{font-size:12px;text-align:left;padding:9px 5px;height:auto;white-space:nowrap}
+#choices button:before{content:'';display:inline-block;width:10px;height:10px;margin-right:6px;background:var(--chip);border-radius:50%}
+#choices button[aria-pressed=true]{background:#aca2fc25;box-shadow:inset 0 0 0 1px #c4bafb80}
+#mix{margin:14px 0 8px;border-top:1px solid #ffffff18;padding-top:7px}
+#mix label{display:grid;grid-template-columns:48px 1fr;height:30px}
+#dream select{background:#232539;font-size:12px}
+#melody{width:100%}
+@media(max-width:690px){#transport{padding:7px;gap:6px}#transport label{font-size:0;gap:0}#dream #dreamPlay{width:34px;height:34px}}
+@media(prefers-reduced-motion:no-preference){
+ .shimmer{animation:breathe 4s ease-in-out infinite alternate}
+ .drift{animation:drift 12s ease-in-out infinite alternate}
+ .shower{animation:fall 1.6s linear infinite}
+ .flakes{animation:fall 10s linear infinite}
+ .firelight{animation:breathe 1.2s ease-in-out infinite alternate}
+}
+@keyframes breathe{to{opacity:.38}}
+@keyframes drift{to{transform:translateX(26px)}}
+@keyframes fall{to{transform:translate(-24px,160px)}}

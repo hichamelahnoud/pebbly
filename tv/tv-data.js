@@ -8,6 +8,7 @@
   return (Array.isArray(list)?list:[]).slice(0,500).filter(c=>c&&typeof c.name==='string'&&Array.isArray(c.sources)&&c.sources.some(validURL)).map((c,i)=>{
    const item={id:typeof c.id==='string'?c.id:'custom-'+i,name:c.name.slice(0,80),sources:c.sources.filter(validURL).slice(0,5)};
    if(validURL(c.logo))item.logo=c.logo;
+   if(typeof c.group==="string")item.group=c.group.slice(0,60);
    if(typeof c.rgb==='string'&&/^\d{1,3},\d{1,3},\d{1,3}$/.test(c.rgb))item.rgb=c.rgb;
    return item
   })
