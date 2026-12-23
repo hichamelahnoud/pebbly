@@ -240,6 +240,30 @@
  $('sleepTime').addEventListener('change',()=>$('dreamTimer').value=$('sleepTime').value);
  window.stopDream=()=>playback(false);
  $('stop').addEventListener('click',()=>{if(mode==='sleep'){playback(false);$('dreamTimer').value='0'}});
- $('sleep').onclick=()=>{setMode('sleep');$('dreamTimer').value=$('sleepTime').value};
+ $('sleep').onclick=()=>{$('dream').hidden=false;setMode('sleep');$('dreamTimer').value=$('sleepTime').value};
  choose(0);
+})();
+
+// Tuning arrows follow MHz. Track buttons and preset numbers keep guide order.
+(()=>{
+ const frequency=c=>Number(c?.name.match(/ - (\d+(?:\.\d+)?) FM$/i)?.[1]);
+ const band=()=>radios.filter(c=>frequency(c)>=87.5&&frequency(c)<=108).sort((a,b)=>frequency(a)-frequency(b));
+ function select(c){
+  if(!c)return;
+  play(c);$('channels').querySelector('.selected')?.scrollIntoView({block:'nearest'});
+ }
+ for(const [id,delta] of [['radioPrev',-1],['radioNext',1]]){
+  $(id).onclick=()=>{
+   if(active&&!Number.isFinite(frequency(active)))return tuneRadio(delta);
+   const stations=band(),ordered=delta<0?stations.reverse():stations;
+   select(ordered.find(c=>delta*(frequency(c)-frequency(active))>0)||ordered[0]);
+  };
+ }
+ const scale=document.querySelector('.fm-scale');
+ scale.title='Tune to nearest FM station';
+ scale.style.cursor='pointer';
+ scale.onclick=e=>{
+  const box=scale.getBoundingClientRect(),target=87.5+20.5*(e.clientX-box.left)/box.width;
+  select(band().sort((a,b)=>Math.abs(frequency(a)-target)-Math.abs(frequency(b)-target))[0]);
+ };
 })();
