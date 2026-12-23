@@ -606,7 +606,7 @@ body{background:linear-gradient(155deg,#252a31,#0b0e12 42%,#161a20)!important;bo
 #radioStage .bank button.lit{border-bottom:2px solid var(--led);color:white}
 #radioStage[data-face=drive] .radio-card{grid-template-rows:auto minmax(0,1fr) auto auto auto;background:linear-gradient(165deg,#34383d,#131416 23%,#07080a 65%,#212327)!important}
 #radioDisplay:is([data-theme=home],[data-theme=studio],[data-theme=night],[data-theme=drive]){border:6px solid #090908;background:var(--lcd-bg)!important;color:var(--lcd-ink);border-radius:8px;box-shadow:inset 0 5px 13px #000,0 1px 1px #ffffff50,0 -2px 2px #000;grid-template-columns:minmax(0,1fr) minmax(150px,32%);grid-template-rows:auto minmax(0,1fr) auto;gap:9px 14px}
-#radioDisplay[data-theme=drive]{--lcd-ink:#71ffe3;--lcd-muted:#78c6c1;--lcd-rule:#6affda42;--lcd-spectrum:#50ffdf;--lcd-grid:#38fdd320;--lcd-ghost:#2fa999;--lcd-bg:linear-gradient(165deg,#122d32,#030c0e 65%);grid-template-areas:"station extra" "tune extra" "wave wave";grid-template-rows:auto 1fr minmax(54px,1fr);text-shadow:0 0 7px #3affdf57}
+#radioDisplay[data-theme=drive]{--lcd-ink:#71ffe3;--lcd-muted:#78c6c1;--lcd-rule:#6affda42;--lcd-spectrum:#50ffdf;--lcd-grid:#38fdd320;--lcd-ghost:#2fa999;--lcd-bg:linear-gradient(165deg,#122d32,#030c0e 65%);grid-template-areas:"station extra" "tune extra" "wave wave" "scale scale";grid-template-rows:auto minmax(0,1fr) minmax(0,1fr) auto;text-shadow:0 0 7px #3affdf57}
 #radioStage[data-face] .lcd-station{grid-area:station;min-width:0}
 #radioStage[data-face] .fm-display-line{grid-area:tune;min-width:0}
 #radioStage[data-face] .lcd-extra{grid-area:extra;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:5px;padding:4px 0 4px 10px;border:0;border-left:1px solid var(--lcd-rule)}

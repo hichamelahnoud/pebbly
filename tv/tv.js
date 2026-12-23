@@ -78,7 +78,7 @@ const radioThemes=['cyan','vfd','green','white'];
 let currentRadioTheme='cyan',spectrumColor='#10383e',spectrumGrid='#17485115',radioWeather=null,lastWeatherRequest=0,listeningId=null,listeningMs=0,listeningSince=null;
 function updateListening(){
  const elapsed=Math.floor((listeningMs+(listeningSince===null?0:performance.now()-listeningSince))/1000);
- $('lcdElapsed').textContent=[Math.floor(elapsed/3600),Math.floor(elapsed/60)%60,elapsed%60].map(n=>String(n).padStart(2,'0')).join(':');
+ readout('lcdElapsed',[Math.floor(elapsed/3600),Math.floor(elapsed/60)%60,elapsed%60].map(n=>String(n).padStart(2,'0')).join(':'));
 }
 function listeningState(playing){
  if(playing&&listeningSince===null)listeningSince=performance.now();
@@ -97,23 +97,64 @@ function showRadioWeather(){
  const code=valid?w.code:-1,clear=code===0,partly=code===1||code===2,rain=code>=51&&code<=67||code>=80&&code<=82,snow=code>=71&&code<=77||code>=85&&code<=86,storm=code>=95,fog=code===45||code===48;
  const sunny='M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2',moon='M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z',cloud='M5 16h14a4 4 0 0 0 0-8h-1a6 6 0 0 0-11-1A4.7 4.7 0 0 0 5 16Z';
  const condition=!valid?'Weather unavailable':clear?(w.day?'Clear':'Clear night'):partly?'Partly cloudy':storm?'Thunderstorm':rain?'Rain':snow?'Snow':fog?'Fog':'Cloudy';
- $('lcdTemp').textContent=valid?Math.round(w.temp)+'°C':'—°';$('lcdWeatherText').textContent=condition;
+ readout('lcdTemp',valid?Math.round(w.temp)+'°C':'—°');$('lcdWeatherText').textContent=condition;
  $('lcdWeather').title=valid?(w.city?String(w.city)+' · ':'')+condition:'Weather unavailable in Pebbly';
  $('lcdWeatherIcon').setAttribute('d',!valid?cloud:clear?(w.day?sunny:moon):partly?cloud+'M14 2v3m5-1-2 2m5 3h-3':rain?cloud+'M8 19l-1 2m6-2-1 2m6-2-1 2':storm?cloud+'M13 16l-4 4h4l-2 3':snow?cloud+'M8 20h.1m4 0h.1m4 0h.1':fog?cloud+'M4 19h16M7 22h10':cloud);
 }
 function requestRadioWeather(){if(Date.now()-lastWeatherRequest<60000)return;lastWeatherRequest=Date.now();window.chrome?.webview?.postMessage('radio-weather')}
 const digitMap={'0':'abcdef','1':'bc','2':'abdeg','3':'abcdg','4':'bcfg','5':'acdfg','6':'acdefg','7':'abc','8':'abcdefg','9':'abcdfg','-':'g'};
-const digitShapes={a:'8,3 40,3 45,8 40,13 8,13 3,8',b:'43,11 48,16 48,39 43,44 38,39 38,16',c:'43,50 48,55 48,78 43,83 38,78 38,55',d:'8,81 40,81 45,86 40,91 8,91 3,86',e:'5,50 10,55 10,78 5,83 0,78 0,55',f:'5,11 10,16 10,39 5,44 0,39 0,16',g:'8,42 40,42 45,47 40,52 8,52 3,47'};
+// Upright 52 × 96 LCD cells. Adjacent bevels leave a continuous insulating gap.
+const digitShapes={
+ a:'3,2 49,2 41,10 11,10',
+ b:'50,3 50,42 46,47 42,43 42,11',
+ c:'46,49 50,54 50,93 42,85 42,53',
+ d:'3,94 11,86 41,86 49,94',
+ e:'2,54 6,49 10,53 10,85 2,93',
+ f:'2,3 10,11 10,43 6,47 2,42',
+ g:'7,48 11,44 41,44 45,48 41,52 11,52'
+};
+const lcdNS='http://www.w3.org/2000/svg';
+function lcdNode(tag,attrs){
+ const el=document.createElementNS(lcdNS,tag);
+ for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
+ return el;
+}
+function glyph(cell,c){
+ if(c==='.'||c===':'){
+  for(const y of c==='.'?[84]:[26,60])
+   cell.append(lcdNode('rect',{x:2,y,width:10,height:10,rx:1.6,class:'seg-on'}));
+ }else if(c==='°'){
+  cell.append(lcdNode('path',{d:'M2 2H30V30H2Z M9 9V23H23V9Z','fill-rule':'evenodd',class:'seg-on'}));
+ }else{
+  for(const [key,points] of Object.entries(digitShapes)){
+   const on=(c==='C'?'adef':digitMap[c]||'').includes(key);
+   cell.append(lcdNode('polygon',{points,class:on?'seg-on':'seg-ghost'}));
+  }
+ }
+}
 function showDigits(value,stationName=false){
  const root=$('radioDigits');root.replaceChildren();root.setAttribute('aria-label',value);
  if(stationName){const t=document.createElement('span');t.className='lcd-name-display';t.textContent=value;t.dir='auto';root.append(t);return}
- const ns='http://www.w3.org/2000/svg';
  for(const c of value){
-  const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',c==='.'?'0 0 13 94':'0 0 49 94');svg.setAttribute('aria-hidden','true');
-  if(c==='.'){svg.classList.add('digit-dot');const dot=document.createElementNS(ns,'circle');dot.setAttribute('cx','6.5');dot.setAttribute('cy','85');dot.setAttribute('r','5');dot.setAttribute('class','seg-on');svg.append(dot)}
-  else for(const [key,points] of Object.entries(digitShapes)){const polygon=document.createElementNS(ns,'polygon');polygon.setAttribute('points',points);polygon.setAttribute('class',(digitMap[c]||'').includes(key)?'seg-on':'abcdef'.includes(key)?'seg-ghost':'seg-off');svg.append(polygon)}
-  root.append(svg)
+  const svg=lcdNode('svg',{viewBox:c==='.'?'0 0 14 96':'0 0 52 96','aria-hidden':'true',preserveAspectRatio:'xMidYMid meet'});
+  if(c==='.')svg.classList.add('digit-dot');
+  glyph(svg,c);root.append(svg);
  }
+}
+// Keep the underlying string for accessibility, the desk clock and other skins.
+function readout(id,value){
+ const root=$(id);
+ if(root.dataset.readout===value)return;
+ root.dataset.readout=value;
+ const label=document.createElement('span');label.textContent=value;
+ const svg=lcdNode('svg',{'aria-hidden':'true',class:'mini-lcd'});
+ let x=0;
+ for(const c of value.replace('—','-')){
+  const cell=lcdNode('g',{transform:'translate('+x+' 0)'});
+  glyph(cell,c);svg.append(cell);x+=c===':'?22:c==='°'?40:60;
+ }
+ svg.setAttribute('viewBox','0 0 '+(x-8)+' 96');
+ root.replaceChildren(label,svg);
 }
 const fmPosition=mhz=>(Math.round(mhz*10)-875)/205*100+'%';
 function radioStation(ch,url){
@@ -127,7 +168,7 @@ function radioStation(ch,url){
  $('radioFrequency').textContent=frequency?frequency[2]:'—';
  $('radioBand').textContent=ch&&!frequency?'NET':'FM';$('radioUnit').textContent=ch&&!frequency?'':'MHz';
  showDigits(frequency?f.toFixed(1):ch?name:'--.-',!!ch&&!frequency);
- $('radioPreset').textContent=ch?String(radios.indexOf(ch)+1).padStart(2,'0'):'--';$('lcdMode').textContent=ch&&!frequency?'NET':'FM';
+ readout('radioPreset',ch?String(radios.indexOf(ch)+1).padStart(2,'0'):'--');$('lcdMode').textContent=ch&&!frequency?'NET':'FM';
  $('fmNeedle').style.display=f>=87.5&&f<=108?'block':'none';$('fmNeedle').style.left=Number.isFinite(f)?fmPosition(f):'0';
  $('radioNow').textContent=ch?name:'Select a station to listen';
  $('radioDetail').textContent=ch?'Internet radio · '+(ch.group||'Live audio'):'Live internet broadcast';
@@ -137,7 +178,7 @@ function radioStation(ch,url){
 function updateRadioMetadata(){
  if(mode!=='radio')return;
  const now=new Date(),clock=now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
- $('radioClock').textContent=clock;$('lcdTime').textContent=clock;$('lcdDate').textContent=now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});updateListening();showRadioWeather();requestRadioWeather();
+ $('radioClock').textContent=clock;readout('lcdTime',clock);$('lcdDate').textContent=now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});updateListening();showRadioWeather();requestRadioWeather();
  let buffer=null;
  if(active&&audio.readyState>=2){for(let i=0;i<audio.buffered.length;i++)if(audio.buffered.start(i)<=audio.currentTime&&audio.buffered.end(i)>=audio.currentTime){buffer=Math.max(0,audio.buffered.end(i)-audio.currentTime);break}}
  $('radioBuffer').textContent=buffer===null?'—':buffer.toFixed(1)+' s';
@@ -169,13 +210,15 @@ function paintSpectrum(live=false){
  else {levels.fill(0);spectrumPeaks.fill(0);holds.fill(0)}
  const bin=live?radioContext.sampleRate/radioAnalyser.fftSize:1;
  const high=live?Math.min(14000,radioContext.sampleRate/2):14000;
- const row=Math.max(2,Math.round(h/Math.max(6,Math.min(24,Math.round(h/(4*d))))));
- const rows=Math.max(1,Math.floor((h-2*d)/row)),gap=Math.max(1,Math.round(d));
+ // Reserve the top for floating peak caps and align every LED to device pixels.
+ const gap=Math.max(1,Math.round(d)),top=3*gap;
+ const rows=Math.max(1,Math.min(36,Math.floor((h-top)/Math.max(gap+1,4*d))));
+ const pitch=(h-top)/rows;
  ctx.fillStyle=spectrumGrid;
  for(let i=1;i<4;i++)ctx.fillRect(0,Math.round(h*i/4),w,gap);
  // Fractional bin overlap keeps narrow bass bands from sharing identical peaks.
  for(let i=0;i<cols;i++){
-  const x=Math.round(i*w/cols),width=Math.max(1,Math.round((i+1)*w/cols)-x-gap);
+  const x=Math.round(i*(w+gap)/cols),width=Math.max(1,Math.round((i+1)*(w+gap)/cols)-x-gap);
   if(live){
    const lo=55*(high/55)**(i/cols)/bin,hi=55*(high/55)**((i+1)/cols)/bin;
    let energy=0;
@@ -193,10 +236,11 @@ function paintSpectrum(live=false){
   ctx.fillStyle=spectrumColor;
   for(let j=0;j<rows;j++){
    ctx.globalAlpha=j<n?.95-j/rows*.18:.055;
-   ctx.fillRect(x,h-(j+1)*row,width,Math.max(1,row-gap));
+   const y=h-Math.round((j+1)*pitch);
+   ctx.fillRect(x,y,width,Math.max(1,h-Math.round(j*pitch)-y-gap));
   }
   if(spectrumPeaks[i]>.035){
-   ctx.globalAlpha=.94;ctx.fillRect(x,Math.max(0,Math.round(h-spectrumPeaks[i]*rows*row-gap*2)),width,gap);
+   ctx.globalAlpha=.94;ctx.fillRect(x,h-Math.round(Math.ceil(spectrumPeaks[i]*rows)*pitch)-gap*2,width,gap);
   }
  }
  ctx.globalAlpha=1;

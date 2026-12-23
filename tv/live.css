@@ -58,3 +58,47 @@ body[data-mode=sleep] #dream{display:grid;grid-template-columns:1fr clamp(174px,
 @keyframes breathe{to{opacity:.38}}
 @keyframes drift{to{transform:translateX(26px)}}
 @keyframes fall{to{transform:translate(-24px,160px)}}
+
+/* The spectrum and dial share the same physical edges. */
+#radioStage[data-face=drive] #radioDisplay {
+ grid-template-columns:minmax(0,1fr) clamp(116px,31%,310px);
+ grid-template-rows:auto minmax(0,1fr) minmax(0,1.09fr) auto;
+ row-gap:clamp(4px,1.25cqh,10px);
+}
+#radioStage[data-face=drive] .fm-scale{grid-area:scale;min-width:0;margin:0 2px}
+#radioStage[data-face=drive] .fm-spectrum{margin:0 2px;padding:0;min-height:0;align-self:stretch}
+#radioStage[data-face=drive] .fm-spectrum canvas{width:100%;height:100%;align-self:stretch}
+#radioStage[data-face=drive] .fm-display-line{min-height:0;align-self:stretch;container-type:size}
+#radioStage[data-face=drive] #radioDisplay #radioDigits{
+ margin:0;height:min(88cqh,23cqw,130px);gap:clamp(2px,1.05cqw,8px);
+ filter:drop-shadow(0 0 4px #43ffdc32);
+}
+#radioStage[data-face=drive] #radioDigits svg{min-width:0;max-width:none}
+#radioStage[data-face=drive] #radioDigits .digit-dot{max-width:none}
+#radioDisplay .mini-lcd{display:none}
+#radioDisplay [data-readout]>span{font:inherit;color:inherit}
+#radioStage[data-face=drive] [data-readout]>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#radioStage[data-face=drive] #radioDisplay .mini-lcd{
+ display:inline-block;vertical-align:middle;width:auto;height:1em;max-width:100%;stroke:none;
+ fill:var(--lcd-ink);filter:drop-shadow(0 0 2px #44ffd633);
+}
+#radioStage[data-face=drive] #radioDisplay .seg-ghost{fill:var(--lcd-ink);opacity:.072}
+#radioStage[data-face=drive] #lcdTime{font-size:clamp(24px,min(5.7cqw,7cqh),54px);line-height:1}
+#radioStage[data-face=drive] #radioPreset{font-size:15px}
+#radioStage[data-face=drive] #lcdElapsed,#radioStage[data-face=drive] #lcdTemp{font-size:clamp(12px,2.25cqw,18px)}
+#radioStage[data-face=drive] .lcd-extra{min-width:0;min-height:0}
+@container(max-width:560px){
+ #radioStage[data-face=drive] #radioDisplay{column-gap:7px}
+ #radioStage[data-face=drive] .lcd-extra{padding-left:5px}
+ #radioStage[data-face=drive] .lcd-listening>span{display:none}
+ #radioStage[data-face=drive] .lcd-extra .lcd-listening{justify-content:center}
+ #radioStage[data-face=drive] #radioDisplay[data-station-type=fm] .fm-display-line{grid-template-columns:18px 1fr 18px;gap:2px}
+ #radioStage[data-face=drive] #radioDisplay .fm-display-line .fm-unit{display:none}
+ #radioStage[data-face=drive] .fm-tune{display:grid;width:18px;padding:0}
+ #radioStage[data-face=drive] #radioDisplay #radioDigits{height:min(88cqh,30cqw)}
+}
+@container(max-height:440px){
+ #radioStage[data-face=drive] .lcd-extra{gap:2px;padding-block:0}
+ #radioStage[data-face=drive] #lcdTime{font-size:21px}
+ #radioStage[data-face=drive] #lcdDate{display:none}
+}
